@@ -1,0 +1,36 @@
+#locatorDialog {
+  color: #e3e9ef;
+  background: #141d27;
+  border: 1px solid #4d657b;
+  padding: 0;
+  width: min(510px, calc(100vw - 24px));
+  max-height: 76vh;
+  box-shadow: 0 12px 50px #0009;
+  font: 13px/1.4 "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#locatorDialog::backdrop { background: #070d16a6; }
+#locatorDialog header, #locatorDialog footer {
+  display: flex; align-items: center; gap: 9px;
+  padding: 6px 10px; min-height: 30px;
+}
+#locatorDialog header { border-bottom: 1px solid #35434f; }
+#locatorDialog time, #locatorDialog footer, #locatorDialog header button { color: #aabacc; font-size: 12px; }
+#locatorDialog header button { margin-left: auto; padding: 1px 6px; border: 1px solid #405061; background: transparent; }
+#locatorDialog input {
+  width: calc(100% - 20px); height: 30px; margin: 8px 10px;
+  color: #f1f5f9; background: #101720; border: 1px solid #62798c; padding: 2px 7px;
+}
+#locatorDialog .locatorColumns, #locatorResults button {
+  display: grid; grid-template-columns: 100px minmax(80px,1fr) minmax(70px,.8fr);
+  gap: 8px; padding: 3px 10px; text-align: left; width: 100%; box-sizing: border-box;
+}
+#locatorDialog .locatorColumns { font-size: 11px; color: #a2b1be; background: #202c38; }
+#locatorResults { max-height: min(42vh, 330px); overflow: auto; scrollbar-color: #455569 #141d27; }
+#locatorResults button { color: inherit; background: transparent; border: 0; border-bottom: 1px solid #26333e; font: inherit; }
+#locatorResults button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#locatorResults button span:first-child { color: #afc3d4; }
+#locatorResults button[aria-selected=true] { color: white; background: #2a4350; }
+#locatorResults button:hover { outline: 1px solid #668799; outline-offset: -1px; }
+#locatorResults p { margin: 15px 10px; color: #b4c3cf; }
+#locatorDialog footer { justify-content: space-between; border-top: 1px solid #35434f; }
