@@ -1,6 +1,6 @@
 # 接手续读
 
-本目录是交易工具的维护主项目。用户明确首要目标是沿活跃市值找到板块方向，再挖掘个股机会。用户对上一版的反馈是先理解师父怎样看 K 线、交易员实际怎样发现机会，再决定软件怎么做。先读 [当前任务与恢复顺序](dev-crew/resume.md) 和 [资料缺口](dev-crew/blockers.md)。现有首页和交易卡描述的是已实现的版本，团队提出的新方向与待验证的假设见 [读盘工作台产品规划](dev-crew/changes/plan-chart-workspace/proposal.md)。
+本目录是交易工具的维护主项目。用户明确首要目标是沿活跃市值找到板块方向，再挖掘个股机会。用户对上一版的反馈是先理解师父怎样看 K 线、交易员实际怎样发现机会，再吸收 trending-trade、v6、v6-flow 的设计。先读 [当前任务与恢复顺序](dev-crew/resume.md) 和 [资料缺口](dev-crew/blockers.md)。已有首页与交易卡对应已运行的版本，新的[交互设计稿](dev-crew/changes/plan-chart-workspace/读盘工作台.html)及[产品设计](dev-crew/changes/plan-chart-workspace/产品设计.md)用于评审。
 
 团队协议见 INSTRUCTIONS.md。按任务查阅 dev-crew/memory/ 下的角色记忆、dev-crew/specs/trading.md 和相应变更的验收记录。把有来源的课程讲法、用户决定和团队提案分别记清，并保留可复现的历史样本。
 
