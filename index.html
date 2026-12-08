@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>知行 · 趋势交易工作台</title><link rel="stylesheet" href="/ui/style.css"><script src="/legacy/archive.js" defer></script><script src="/ui/app.js" defer></script></head>
+<body>
+<header><div class="brand"><span aria-hidden="true">知</span> 趋势交易工作台</div><nav aria-label="主导航"><a href="#daily">每日复盘</a><a href="#library">课程与规则</a><a href="/workbench/">专业工作台 ↗</a></nav></header>
+<main>
+<section id="daily"><div class="heading"><div><h1>盘后决策簿</h1><p>从资金为什么来，写到什么情况下离场。</p></div><label class="date">复盘日期<input type="date" id="day" required></label></div>
+<div class="layout"><div>
+<div class="panel"><div class="panel-head"><h2>当日判断</h2><span id="version"></span></div>
+<form id="review-form">
+<label>势 · 供需变化<textarea name="hypothesis" placeholder="什么需求正在改变？写下观察到的事实，以及什么现象会推翻判断。"></textarea></label>
+<label>道 · 资金去了哪里<textarea name="flow" placeholder="记录行业、活跃市值口径、市场广度和证据日期。"></textarea></label>
+<label>今日行动<select name="action"><option>观察</option><option>等待确认</option><option>准备预案</option><option>管理持仓</option><option>不参与</option></select></label>
+<label>跟随与认错<textarea name="risk" placeholder="触发条件、认错价、可承受的亏损。单笔预案和数量记入预案账本。"></textarea></label>
+<div class="pair"><label>部分止盈<textarea name="harvest" placeholder="什么条件下放飞多少？"></textarea></label><label>资金离场<textarea name="exit" placeholder="观察哪根 K、哪条线或哪项量价证据？"></textarea></label></div>
+<label>执行回看<textarea name="review" placeholder="实际做了什么？和当时的预案差在哪里？"></textarea></label>
+<div class="save"><button type="submit" id="save">保存本次记录</button><output id="status" aria-live="polite"></output></div>
+</form></div>
+<details class="panel"><summary>查看此日的历次记录</summary><div id="history"></div></details></div>
+<aside><div class="panel"><h2>按日期看证据</h2><div id="routes"></div><p id="evidence" class="meta"></p><button type="button" id="quote" disabled>引用当日读数</button></div>
+<div class="panel"><h2>已保存的复盘</h2><label>选择日期<select id="saved-days"><option value="">选择历史记录</option></select></label></div>
+<div class="source-link"><a href="https://lordmos.github.io/blog.html?post=2026_05_22-%E6%88%91%E4%BA%A4%E6%98%93%E7%9A%84%E5%8A%BF%E9%81%93%E6%9C%AF%E6%B3%95%E5%99%A8.md">《我交易的势道术法器》原文 ↗</a> · <a href="/desk/philosophy">离线阅读</a></div></aside></div>
+</section>
+<section id="library"><div class="heading"><div><h2>课程与规则</h2><p>按术语、课次或日期查找，回到笔记、逐字稿和原图。</p></div></div>
+<div class="panel"><div class="filters"><label>查找<input id="query" type="search" placeholder="例如 B1、忍一根、2026-04"></label><label>浏览<select id="view"><option value="rules">规则</option><option value="sessions">逐场课程</option><option value="references">课件与索引</option></select></label></div><div id="counts" role="status"></div><div id="results"></div></div></section>
+</main></body></html>

@@ -1,0 +1,19 @@
+# DevCrew 项目配置
+# 文档: https://github.com/lordmos/dev-crew
+
+project:
+  name: "trading-dashboard"
+  description: "势道术法器与知行课程的本地趋势交易工作台"
+
+workflow:
+  default_mode: standard     # standard | express | prototype
+  concurrent_changes: true
+
+verify:
+  test_command: "python3 -B -m unittest discover -s tests"
+
+git:
+  ignore_dev_crew: false     # 项目内保留交接记忆
+
+specialists: []               # 按需激活领域专家，运行 crew agents 查看可用列表
+                              # 示例: [game-designer, security-engineer]

@@ -1,0 +1,23 @@
+#!/bin/sh
+# Build the pinned upstream CLI once per checkout. Later team operations work offline.
+set -eu
+cd "$(dirname "$0")"
+rev=4e8e2c7f5d7806678dfc99ea54f1e4320a4d02f0
+cache="$PWD/.local-tools/dev-crew-$rev"
+if [ ! -f "$cache/dist/cli.js" ]; then
+    mkdir -p "$PWD/.local-tools"
+    checkout=$(mktemp -d "$PWD/.local-tools/build.XXXXXXXX")
+    git clone --quiet https://github.com/lordmos/dev-crew "$checkout"
+    git -C "$checkout" checkout --quiet --detach "$rev"
+    npm --prefix "$checkout" install --ignore-scripts --no-audit --no-fund
+    npm --prefix "$checkout" run build
+    python3 - "$checkout" "$cache" <<'PY'
+import os, sys
+try:
+    os.rename(sys.argv[1], sys.argv[2])
+except OSError:
+    if not os.path.isfile(os.path.join(sys.argv[2], "dist", "cli.js")):
+        raise
+PY
+fi
+exec node "$cache/dist/cli.js" "$@"

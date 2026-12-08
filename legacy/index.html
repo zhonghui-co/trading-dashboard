@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>市场与行业回放 · 交易工作台</title>
+<link rel="stylesheet" href="view.css">
+<script defer src="archive.js"></script><script defer src="view.js"></script>
+</head>
+<body>
+<main>
+<header><a href="../index.html">← 交易工作台</a><h1>市场与行业回放</h1><p>按收盘日期查看旧看板留存的全市场活跃市值、行业结构和资金流向。</p></header>
+<nav aria-label="历史看板"><a href="#market">v6 活跃市值</a><a href="#flow">v6-flow 行业资金</a></nav>
+<section id="market">
+<h2>活跃市值作战图</h2>
+<div class="controls"><label>历史口径<select id="mode"><option value="volume">EMA10 成交量</option><option value="chips">活筹 refresh_weight</option></select></label><label>年份<select id="year"></select></label><label>收盘日<select id="day"></select></label><label>行业层级<select id="level"><option>L1</option><option>L2</option><option>L3</option></select></label><label>申万行业<select id="sector"></select></label></div>
+<p id="status" role="status"></p>
+<div id="evidence" hidden>
+<p class="context" id="regime"></p>
+<div class="charts">
+<article><h3>全市场</h3><p class="value" id="all-value"></p><p class="metrics" id="all-metrics"></p><canvas id="all-chart" role="img" aria-label="全市场活跃市值 K 线和白线"></canvas></article>
+<article><h3 id="sector-title">行业</h3><p class="value" id="sec-value"></p><p class="metrics" id="sec-metrics"></p><canvas id="sec-chart" role="img" aria-label="所选行业活跃市值 K 线和白线"></canvas></article>
+</div><p class="caption" id="chart-caption"></p></div>
+<details><summary>口径、缺数和可见时间</summary>
+<p>量能口径按个股的 EMA10 成交量（手）× 当日开高低收各价 × 100 折算亿元后汇总。旧版量能标记在单日或相邻两日涨跌幅之和严格大于 +6.5% 时转多，严格小于 −4.5% 时转空。活筹读取旧版 refresh_weight 年表，指数绝对值沿用该版复权与归集方式。</p>
+<p>区间起点来自已发布的转向标记。旧版 N 型标签使用包含右侧交易日的分形并事后回画，页面仅在该口径最后一个归档日展示结构标签。白线斜率比较三个交易日前的白线。行业缺失日线以空档显示。早期行业归属沿用旧版成员表，原管线曾对部分缺少存续记录的行业延伸成员有效期。</p>
+</details>
+</section>
+<section id="flow">
+<h2>申万二级资金流向</h2>
+<p id="flow-date" class="context"></p><div id="flow-body" hidden><div id="flow-kpis" class="kpis"></div>
+<div class="controls"><label>行业搜索<input id="query" type="search" placeholder="行业名称、代码或上级行业"></label><label>排序指标<select id="sort"><option value="mf">当日主力净流入</option><option value="mf_5d">近五日主力净流入</option><option value="active">当日活跃市值增量</option><option value="contrib">贡献比例</option></select></label><label>排序方向<select id="direction"><option value="desc">从高到低</option><option value="asc">从低到高</option></select></label></div>
+<p id="count" aria-live="polite"></p>
+<div class="scroll" tabindex="0" aria-label="行业资金流向表"><table><thead><tr><th>二级行业</th><th>所属一级</th><th>当日净流入<br>亿元</th><th>五日净流入<br>亿元</th><th>活跃增量<br>亿元</th><th>净流入占比</th><th>活跃增量占比</th><th>贡献比例</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="caption">主力净流入按大单及特大单买额减卖额计算。净流入占比与活跃增量占比分别使用同名全市场指标作分母。贡献比例用板块净流入除以全市场活跃增量，分母很小时比例会被放大。旧快照未附逐日资金返回覆盖，五日累计沿用原榜发布值。</p></div>
+</section>
+<footer>数据源为交接目录中的 v5test-data、v4-data 和 v6-flow-data.json。复跑入口为本目录的 import_archive.py。</footer>
+</main></body></html>

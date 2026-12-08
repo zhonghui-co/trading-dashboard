@@ -1,0 +1,1945 @@
+{
+  "version": 1,
+  "pathBase": "资料工作区根目录",
+  "sessions": [
+    {
+      "id": "20250531",
+      "date": "2025-05-31",
+      "title": "特训",
+      "summary": "开篇三条交易纪律（Z哥要求打屏截图、每天睡前看一眼）、少妇战法六步（复习）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250531特训.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250531特训/直播回放_2025-05-31_19-58-11.txt",
+        "course-assets/逐字稿/20250531特训/直播回放_2025-05-31_21-58-15.txt",
+        "course-assets/逐字稿/20250531特训/直播回放_2025-05-31_23-58-19.txt"
+      ],
+      "recordingDirectory": "20250531特训",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250601",
+      "date": "2025-06-01",
+      "title": "特训",
+      "summary": "低波红利（底仓）怎么玩、每日复盘（5步 + 落实）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250601特训.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250601特训/直播回放_2025-06-01_19-59-18.txt",
+        "course-assets/逐字稿/20250601特训/直播回放_2025-06-01_20-49-56.txt",
+        "course-assets/逐字稿/20250601特训/直播回放_2025-06-01_22-50-00.txt",
+        "course-assets/逐字稿/20250601特训/直播回放_2025-06-02_00-50-04.txt"
+      ],
+      "recordingDirectory": "20250601特训",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250606",
+      "date": "2025-06-06",
+      "title": "加场",
+      "summary": "市场判断、仓位/纪律",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250606.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250606/直播回放_2025-06-06_00-37-35.txt"
+      ],
+      "recordingDirectory": "20250606",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250611",
+      "date": "2025-06-11",
+      "title": "特训（周三晚八）",
+      "summary": "思想前提、麒麟会（主力）的底牌",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250611特训（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250611特训（周三晚八）/直播回放_2025-06-11_19-59-34.txt",
+        "course-assets/逐字稿/20250611特训（周三晚八）/直播回放_2025-06-11_21-59-41.txt",
+        "course-assets/逐字稿/20250611特训（周三晚八）/直播回放_2025-06-11_23-59-45.txt"
+      ],
+      "recordingDirectory": "20250611特训（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250618",
+      "date": "2025-06-18",
+      "title": "创新药五大方向（周三晚九开",
+      "summary": "下半年主线框架：\"中国新故事 China New Story\"、创新药基本盘",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250618创新药五大方向（周三晚九开.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250618创新药五大方向（周三晚九开/直播回放_2025-06-18_20-50-20.txt",
+        "course-assets/逐字稿/20250618创新药五大方向（周三晚九开/直播回放_2025-06-18_22-50-24.txt",
+        "course-assets/逐字稿/20250618创新药五大方向（周三晚九开/直播回放_2025-06-19_00-50-28.txt"
+      ],
+      "recordingDirectory": "20250618创新药五大方向（周三晚九开",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250625",
+      "date": "2025-06-25",
+      "title": "特训坑里起好货",
+      "summary": "\"坑\"的三种类型与玩法、\"填坑→出坑→起货\"三段操作",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250625特训坑里起好货.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250625特训坑里起好货/直播回放_2025-06-25_21-44-40.txt",
+        "course-assets/逐字稿/20250625特训坑里起好货/直播回放_2025-06-25_23-44-44.txt"
+      ],
+      "recordingDirectory": "20250625特训坑里起好货",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250626",
+      "date": "2025-06-26",
+      "title": "填坑补充",
+      "summary": "坑的基本概念（承接昨天）、三种\"不能做\"（什么坑不能碰）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250626填坑补充.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250626填坑补充/直播回放_2025-06-26_22-39-17.txt"
+      ],
+      "recordingDirectory": "20250626填坑补充",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250702",
+      "date": "2025-07-02",
+      "title": "（周三晚8）",
+      "summary": "大盘与择时、池子与轮动",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250702（周三晚8）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250702（周三晚8）/直播回放_2025-07-02_20-00-19.txt",
+        "course-assets/逐字稿/20250702（周三晚8）/直播回放_2025-07-02_22-00-23.txt",
+        "course-assets/逐字稿/20250702（周三晚8）/直播回放_2025-07-03_00-00-27.txt"
+      ],
+      "recordingDirectory": "20250702（周三晚8）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250709",
+      "date": "2025-07-09",
+      "title": "大富翁之夜交易的节奏（晚八开）",
+      "summary": "什么是交易节奏、市场节奏（大盘）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250709大富翁之夜交易的节奏（晚八开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250709大富翁之夜交易的节奏（晚八开）/直播回放_2025-07-09_20-00-15.txt",
+        "course-assets/逐字稿/20250709大富翁之夜交易的节奏（晚八开）/直播回放_2025-07-09_22-00-19.txt",
+        "course-assets/逐字稿/20250709大富翁之夜交易的节奏（晚八开）/直播回放_2025-07-10_00-00-23.txt"
+      ],
+      "recordingDirectory": "20250709大富翁之夜交易的节奏（晚八开）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250712",
+      "date": "2025-07-12",
+      "title": "加餐聊会儿",
+      "summary": "市场新增逻辑：反内卷、N型结构的本质（筹码成本）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250712加餐聊会儿.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250712加餐聊会儿/直播回放_2025-07-12_20-44-55.txt",
+        "course-assets/逐字稿/20250712加餐聊会儿/直播回放_2025-07-12_22-44-59.txt"
+      ],
+      "recordingDirectory": "20250712加餐聊会儿",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250716",
+      "date": "2025-07-16",
+      "title": "百战案例砸实基本功（晚八点半开）",
+      "summary": "\"百战成精\"补习班，专治交易执行。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250716百战案例砸实基本功（晚八点半开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250716百战案例砸实基本功（晚八点半开）/直播回放_2025-07-16_20-12-21.txt",
+        "course-assets/逐字稿/20250716百战案例砸实基本功（晚八点半开）/直播回放_2025-07-16_22-12-25.txt",
+        "course-assets/逐字稿/20250716百战案例砸实基本功（晚八点半开）/直播回放_2025-07-17_00-12-29.txt"
+      ],
+      "recordingDirectory": "20250716百战案例砸实基本功（晚八点半开）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250720",
+      "date": "2025-07-20",
+      "title": "闭门会bbb",
+      "summary": "大A 时间分布与月份规律、短线三条止损纪律（核心）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250720闭门会bbb.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250720闭门会bbb/直播回放_2025-07-20_23-15-13.txt",
+        "course-assets/逐字稿/20250720闭门会bbb/直播回放_2025-07-21_01-15-17.txt"
+      ],
+      "recordingDirectory": "20250720闭门会bbb",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250723",
+      "date": "2025-07-23",
+      "title": "麒麟会如何运作一个票？（周三晚八）",
+      "summary": "庄家/主导资金（麒麟会）框架、怎么看结构、哪些能干",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250723麒麟会如何运作一个票？（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250723麒麟会如何运作一个票？（周三晚八）/直播回放_2025-07-23_20-10-25.txt",
+        "course-assets/逐字稿/20250723麒麟会如何运作一个票？（周三晚八）/直播回放_2025-07-23_22-10-29.txt",
+        "course-assets/逐字稿/20250723麒麟会如何运作一个票？（周三晚八）/直播回放_2025-07-24_00-10-33.txt"
+      ],
+      "recordingDirectory": "20250723麒麟会如何运作一个票？（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250730",
+      "date": "2025-07-30",
+      "title": "重要的防卖飞策略（周三晚八）",
+      "summary": "把\"防卖飞\"作为少妇战法 1.2/1.3 版的一个重大补丁：现阶段的牛市\"多急跌\"，主力用盘中洗盘/隔日洗盘洗掉获利盘与跟风盘，再继续拉升，散户常因盘中的冲高回落/急杀而恐慌卖飞。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250730重要的防卖飞策略（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250730重要的防卖飞策略（周三晚八）/直播回放_2025-07-30_20-00-34.txt",
+        "course-assets/逐字稿/20250730重要的防卖飞策略（周三晚八）/直播回放_2025-07-30_22-00-38.txt",
+        "course-assets/逐字稿/20250730重要的防卖飞策略（周三晚八）/直播回放_2025-07-31_00-00-42.txt"
+      ],
+      "recordingDirectory": "20250730重要的防卖飞策略（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250806",
+      "date": "2025-08-06",
+      "title": "大盘调整期如何找到强壮宝宝（周三晚八开）",
+      "summary": "近期市场判断（宏观/板块）、大盘调整期如何找强壮宝宝",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250806大盘调整期如何找到强壮宝宝（周三晚八开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250806大盘调整期如何找到强壮宝宝（周三晚八开）/直播回放_2025-08-06_20-00-07.txt",
+        "course-assets/逐字稿/20250806大盘调整期如何找到强壮宝宝（周三晚八开）/直播回放_2025-08-06_22-03-31.txt",
+        "course-assets/逐字稿/20250806大盘调整期如何找到强壮宝宝（周三晚八开）/直播回放_2025-08-07_00-03-35.txt"
+      ],
+      "recordingDirectory": "20250806大盘调整期如何找到强壮宝宝（周三晚八开）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250813",
+      "date": "2025-08-13",
+      "title": "内部交流",
+      "summary": "市场大框架：某队控盘的慢牛节奏、选牛股的核心逻辑：两个字\"异动\"",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250813内部交流.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250813内部交流/直播回放_2025-08-13_20-01-04.txt",
+        "course-assets/逐字稿/20250813内部交流/直播回放_2025-08-13_22-01-08.txt",
+        "course-assets/逐字稿/20250813内部交流/直播回放_2025-08-14_00-01-12.txt"
+      ],
+      "recordingDirectory": "20250813内部交流",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250819",
+      "date": "2025-08-19",
+      "title": "如何买到当日最强？（周二晚八开）",
+      "summary": "核心心法、六个认知问题（5 个事实 + 1 个错觉）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250819如何买到当日最强？（周二晚八开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250819如何买到当日最强？（周二晚八开）/直播回放_2025-08-19_20-00-34.txt",
+        "course-assets/逐字稿/20250819如何买到当日最强？（周二晚八开）/直播回放_2025-08-19_22-00-38.txt",
+        "course-assets/逐字稿/20250819如何买到当日最强？（周二晚八开）/直播回放_2025-08-20_00-00-42.txt"
+      ],
+      "recordingDirectory": "20250819如何买到当日最强？（周二晚八开）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250824",
+      "date": "2025-08-24",
+      "title": "牛市未来如何逃顶？（周日晚八）",
+      "summary": "逃顶卖点体系 S1 / S2 / S3（对应买点 B1 / B2 / B3）、量价关系与顶部判断",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250824牛市未来如何逃顶？（周日晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250824牛市未来如何逃顶？（周日晚八）/直播回放_2025-08-24_23-22-45.txt"
+      ],
+      "recordingDirectory": "20250824牛市未来如何逃顶？（周日晚八）",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250827",
+      "date": "2025-08-27",
+      "title": "指数贡献策略防踏空（周三晚八）",
+      "summary": "当日盘面（8/27 百点长阴的性质）、周日三点提醒（纪律重申）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250827指数贡献策略防踏空（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250827指数贡献策略防踏空（周三晚八）/直播回放_2025-08-27_20-03-06.txt"
+      ],
+      "recordingDirectory": "20250827指数贡献策略防踏空（周三晚八）",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250831",
+      "date": "2025-08-31",
+      "title": "神仙打架我散如何应对？（周日晚九点半开）",
+      "summary": "应对神仙打架：跟指数贡献的大权重、为什么升级：从一根线到两根线",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250831神仙打架我散如何应对？（周日晚九点半开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250831神仙打架我散如何应对？（周日晚九点半开）/直播回放_2025-08-31_23-45-42-42945a1754ea.txt",
+        "course-assets/逐字稿/20250831神仙打架我散如何应对？（周日晚九点半开）/直播回放_2025-08-31_23-45-42.txt"
+      ],
+      "recordingDirectory": "20250831神仙打架我散如何应对？（周日晚九点半开）",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250903",
+      "date": "2025-09-03",
+      "title": "今天才有点儿内个意思~（周三晚八开）",
+      "summary": "大盘定性与资金面、机构五类资金（按规模）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250903今天才有点儿内个意思~（周三晚八开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250903今天才有点儿内个意思~（周三晚八开）/直播回放_2025-09-03_20-00-17-9b9b307a534d.txt",
+        "course-assets/逐字稿/20250903今天才有点儿内个意思~（周三晚八开）/直播回放_2025-09-03_20-00-17.txt"
+      ],
+      "recordingDirectory": "20250903今天才有点儿内个意思~（周三晚八开）",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250906",
+      "date": "2025-09-06",
+      "title": "厦门二楼~",
+      "summary": "趋势节奏：分歧→一致→分歧、进场条件：等分歧转一致（关键K+反转K+极致缩量）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250906厦门二楼~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250906厦门二楼~/直播回放_2025-09-06_00-48-41-ae26ccb9aaca.txt",
+        "course-assets/逐字稿/20250906厦门二楼~/直播回放_2025-09-06_00-48-41.txt"
+      ],
+      "recordingDirectory": "20250906厦门二楼~",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250907",
+      "date": "2025-09-07",
+      "title": "九月锦囊+二楼（周日晚八开）",
+      "summary": "四季度主线与行业轮动（本期重点）、慢牛\"折线替代直线\"理论",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250907九月锦囊+二楼（周日晚八开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250907九月锦囊+二楼（周日晚八开）/直播回放_2025-09-07_23-10-16-d599f5bf8542.txt",
+        "course-assets/逐字稿/20250907九月锦囊+二楼（周日晚八开）/直播回放_2025-09-07_23-10-16.txt",
+        "course-assets/逐字稿/20250907九月锦囊+二楼（周日晚八开）/直播回放_2025-09-08_01-10-20-446b6434713a.txt",
+        "course-assets/逐字稿/20250907九月锦囊+二楼（周日晚八开）/直播回放_2025-09-08_01-10-20.txt"
+      ],
+      "recordingDirectory": "20250907九月锦囊+二楼（周日晚八开）",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250910",
+      "date": "2025-09-10",
+      "title": "牛市偷懒法～（周三晚八开）",
+      "summary": "盘面与大逻辑（先对齐\"现在是哪\"）、三个新闻（当天要闻的解读）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250910牛市偷懒法～（周三晚八开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250910牛市偷懒法～（周三晚八开）/直播回放_2025-09-10_20-01-05.txt",
+        "course-assets/逐字稿/20250910牛市偷懒法～（周三晚八开）/直播回放_2025-09-10_22-01-09.txt",
+        "course-assets/逐字稿/20250910牛市偷懒法～（周三晚八开）/直播回放_2025-09-11_00-01-13.txt"
+      ],
+      "recordingDirectory": "20250910牛市偷懒法～（周三晚八开）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250914",
+      "date": "2025-09-14",
+      "title": "如何做一位斗牛士？（周日晚八点十分）",
+      "summary": "斗牛士三属性（心法）、选股不重要，重要的是拿得住",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250914如何做一位斗牛士？（周日晚八点十分）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250914如何做一位斗牛士？（周日晚八点十分）/直播回放_2025-09-14_23-31-23-b63a412dde16.txt",
+        "course-assets/逐字稿/20250914如何做一位斗牛士？（周日晚八点十分）/直播回放_2025-09-14_23-31-23.txt",
+        "course-assets/逐字稿/20250914如何做一位斗牛士？（周日晚八点十分）/直播回放_2025-09-15_01-31-27-71094057aa4a.txt",
+        "course-assets/逐字稿/20250914如何做一位斗牛士？（周日晚八点十分）/直播回放_2025-09-15_01-31-27.txt"
+      ],
+      "recordingDirectory": "20250914如何做一位斗牛士？（周日晚八点十分）",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250917",
+      "date": "2025-09-17",
+      "title": "主力出货的五种经典方式（周三晚八开）",
+      "summary": "主力出货的五种经典方式、出货识别的通用纪律",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250917主力出货的五种经典方式（周三晚八开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250917主力出货的五种经典方式（周三晚八开）/直播回放_2025-09-17_20-01-14.txt",
+        "course-assets/逐字稿/20250917主力出货的五种经典方式（周三晚八开）/直播回放_2025-09-17_22-01-18.txt",
+        "course-assets/逐字稿/20250917主力出货的五种经典方式（周三晚八开）/直播回放_2025-09-18_00-01-22.txt"
+      ],
+      "recordingDirectory": "20250917主力出货的五种经典方式（周三晚八开）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20250922",
+      "date": "2025-09-22",
+      "title": "全网独家解析大A暗战！",
+      "summary": "开超市（分散持仓 + 仓位管理）、用两根线持牛股",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20250922全网独家解析大A暗战！.md",
+      "transcripts": [
+        "course-assets/逐字稿/20250922全网独家解析大A暗战！/直播回放_2025-09-22_00-27-12.txt"
+      ],
+      "recordingDirectory": "20250922全网独家解析大A暗战！",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251004",
+      "date": "2025-10-04",
+      "title": "双线战法的核心逻辑（10.4晚八开）",
+      "summary": "\"三率\"定调（听话听音）、双线战法定义与基础",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251004双线战法的核心逻辑（10.4晚八开）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251004双线战法的核心逻辑（10.4晚八开）/直播回放_2025-10-04_20-00-33.txt",
+        "course-assets/逐字稿/20251004双线战法的核心逻辑（10.4晚八开）/直播回放_2025-10-04_22-00-37.txt",
+        "course-assets/逐字稿/20251004双线战法的核心逻辑（10.4晚八开）/直播回放_2025-10-05_00-00-41.txt",
+        "course-assets/逐字稿/20251004双线战法的核心逻辑（10.4晚八开）/直播回放_2025-10-05_02-00-45.txt"
+      ],
+      "recordingDirectory": "20251004双线战法的核心逻辑（10.4晚八开）",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251006",
+      "date": "2025-10-06",
+      "title": "三大高爆发力的B2买入法（10.6晚八）",
+      "summary": "B1 / B2 / B3 的定义（先有 B1，再有 B2，最后 B3）、B1/B2/B3 的三维度排名",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251006三大高爆发力的B2买入法（10.6晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251006三大高爆发力的B2买入法（10.6晚八）/直播回放_2025-10-06_20-00-15.txt",
+        "course-assets/逐字稿/20251006三大高爆发力的B2买入法（10.6晚八）/直播回放_2025-10-06_22-00-19.txt",
+        "course-assets/逐字稿/20251006三大高爆发力的B2买入法（10.6晚八）/直播回放_2025-10-07_00-00-23.txt",
+        "course-assets/逐字稿/20251006三大高爆发力的B2买入法（10.6晚八）/直播回放_2025-10-07_02-00-27.txt"
+      ],
+      "recordingDirectory": "20251006三大高爆发力的B2买入法（10.6晚八）",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251009",
+      "date": "2025-10-09",
+      "title": "闲聊",
+      "summary": "深夜闲聊+复盘：讲四季度大资金博弈格局与散户\"找坑/进村委会\"的应对，并带铁粉逐张图扒 B2/B1 选股、点评盈亏比与可做性。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251009闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251009闲聊/直播回放_2025-10-09_00-08-57.txt"
+      ],
+      "recordingDirectory": "20251009闲聊",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251012",
+      "date": "2025-10-12",
+      "title": "川子又来搞事情了？（周日晚八）",
+      "summary": "川子（特朗普）深夜发推 \"don't worry about China\" 扰动市场，Z哥据此复盘大盘（沪指白线/黄线位置）并挨个过曼城持仓。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251012川子又来搞事情了？（周日晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251012川子又来搞事情了？（周日晚八）/直播回放_2025-10-12_23-30-49.txt"
+      ],
+      "recordingDirectory": "20251012川子又来搞事情了？（周日晚八）",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251015",
+      "date": "2025-10-15",
+      "title": "关键K的重要价值（周三晚八）",
+      "summary": "关键K的定义与核心命题、关键K的两大意义",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251015关键K的重要价值（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251015关键K的重要价值（周三晚八）/直播回放_2025-10-15_20-01-11.txt",
+        "course-assets/逐字稿/20251015关键K的重要价值（周三晚八）/直播回放_2025-10-15_22-01-15.txt",
+        "course-assets/逐字稿/20251015关键K的重要价值（周三晚八）/直播回放_2025-10-16_00-01-19.txt"
+      ],
+      "recordingDirectory": "20251015关键K的重要价值（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251020",
+      "date": "2025-10-20",
+      "title": "枪林弹雨的十月该如何应对？（周日晚八）",
+      "summary": "当下市场判断（垃圾时间）、核心策略与纪律",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251020枪林弹雨的十月该如何应对？（周日晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251020枪林弹雨的十月该如何应对？（周日晚八）/直播回放_2025-10-20_00-15-40.txt"
+      ],
+      "recordingDirectory": "20251020枪林弹雨的十月该如何应对？（周日晚八）",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251022",
+      "date": "2025-10-22",
+      "title": "独门对称战法看透主力真实意图（周三晚八）",
+      "summary": "对称战法（本期核心）、走横与B1",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251022独门对称战法看透主力真实意图（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251022独门对称战法看透主力真实意图（周三晚八）/直播回放_2025-10-22_20-03-49.txt",
+        "course-assets/逐字稿/20251022独门对称战法看透主力真实意图（周三晚八）/直播回放_2025-10-22_22-03-53.txt",
+        "course-assets/逐字稿/20251022独门对称战法看透主力真实意图（周三晚八）/直播回放_2025-10-23_00-03-57.txt"
+      ],
+      "recordingDirectory": "20251022独门对称战法看透主力真实意图（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251027",
+      "date": "2025-10-27",
+      "title": "牛市里的三大散户魔咒（周日晚九半）",
+      "summary": "对称战法实操（本期主体）、牛市散户魔咒 + 活跃市值（结论）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251027牛市里的三大散户魔咒（周日晚九半）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251027牛市里的三大散户魔咒（周日晚九半）/直播回放_2025-10-27_01-00-58.txt"
+      ],
+      "recordingDirectory": "20251027牛市里的三大散户魔咒（周日晚九半）",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251029",
+      "date": "2025-10-29",
+      "title": "沉舟千帆，步步为营。（周三晚八）",
+      "summary": "曼城阵容换血（年度调仓）、择时与市场结构",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251029沉舟千帆，步步为营。（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251029沉舟千帆，步步为营。（周三晚八）/直播回放2025-10-29-02.txt",
+        "course-assets/逐字稿/20251029沉舟千帆，步步为营。（周三晚八）/直播回放_2025-10-29-01.txt",
+        "course-assets/逐字稿/20251029沉舟千帆，步步为营。（周三晚八）/直播回放_2025-10-30_00-01-11.txt"
+      ],
+      "recordingDirectory": "20251029沉舟千帆，步步为营。（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251103",
+      "date": "2025-11-03",
+      "title": "下一个“比亚迪”在哪里？（周日晚八）",
+      "summary": "大盘 / 环境、机构建仓判断（天眼数据 / 股东户数）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251103下一个“比亚迪”在哪里？（周日晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251103下一个“比亚迪”在哪里？（周日晚八）/直播回放_2025-11-03_00-33-12.txt"
+      ],
+      "recordingDirectory": "20251103下一个“比亚迪”在哪里？（周日晚八）",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251110",
+      "date": "2025-11-10",
+      "title": "扯会儿淡~",
+      "summary": "择时（活跃市值下降波段）、配置逻辑（曼城阵容 = 对冲）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251110扯会儿淡~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251110扯会儿淡~/直播回放_2025-11-10_00-04-50.txt"
+      ],
+      "recordingDirectory": "20251110扯会儿淡~",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251112",
+      "date": "2025-11-12",
+      "title": "仓位管理如何大幅提升赚钱效率（周三晚8）",
+      "summary": "仓位管理（本期核心）、止损 / 止盈",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251112仓位管理如何大幅提升赚钱效率（周三晚8）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251112仓位管理如何大幅提升赚钱效率（周三晚8）/直播回放_2025-11-12_20-01-23.txt",
+        "course-assets/逐字稿/20251112仓位管理如何大幅提升赚钱效率（周三晚8）/直播回放_2025-11-12_22-01-27.txt",
+        "course-assets/逐字稿/20251112仓位管理如何大幅提升赚钱效率（周三晚8）/直播回放_2025-11-13_00-01-31.txt"
+      ],
+      "recordingDirectory": "20251112仓位管理如何大幅提升赚钱效率（周三晚8）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251117",
+      "date": "2025-11-17",
+      "title": "重点板块视察~",
+      "summary": "择时与资金面、蓄水池板块（大资金 11–12 月退守方向）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251117重点板块视察~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251117重点板块视察~/直播回放_2025-11-17_00-16-52.txt"
+      ],
+      "recordingDirectory": "20251117重点板块视察~",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251119",
+      "date": "2025-11-19",
+      "title": "为你的“知行合一账户”充值～（周三晚八）",
+      "summary": "核心概念、复盘与纪律",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251119为你的“知行合一账户”充值～（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251119为你的“知行合一账户”充值～（周三晚八）/直播回放_2025-11-19_20-00-24.txt",
+        "course-assets/逐字稿/20251119为你的“知行合一账户”充值～（周三晚八）/直播回放_2025-11-19_22-00-28.txt",
+        "course-assets/逐字稿/20251119为你的“知行合一账户”充值～（周三晚八）/直播回放_2025-11-20_00-00-32.txt"
+      ],
+      "recordingDirectory": "20251119为你的“知行合一账户”充值～（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251123",
+      "date": "2025-11-23",
+      "title": "蛋比时间~",
+      "summary": "择时（大盘）、板块/个股（关键位置）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251123蛋比时间~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251123蛋比时间~/直播回放_2025-11-23_23-51-16.txt"
+      ],
+      "recordingDirectory": "20251123蛋比时间~",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251126",
+      "date": "2025-11-26",
+      "title": "Z家军之每日5步极简工作流精讲（三晚8）",
+      "summary": "每日5步极简工作流（每天 ≤12 分钟）、量化三模块（第一课）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251126Z家军之每日5步极简工作流精讲（三晚8）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251126Z家军之每日5步极简工作流精讲（三晚8）/直播回放_2025-11-26_20-07-48.txt",
+        "course-assets/逐字稿/20251126Z家军之每日5步极简工作流精讲（三晚8）/直播回放_2025-11-26_22-07-52.txt",
+        "course-assets/逐字稿/20251126Z家军之每日5步极简工作流精讲（三晚8）/直播回放_2025-11-27_00-07-56.txt"
+      ],
+      "recordingDirectory": "20251126Z家军之每日5步极简工作流精讲（三晚8）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251201",
+      "date": "2025-12-01",
+      "title": "msfdc~",
+      "summary": "大盘与择时、持仓个股操作（扒票纪律）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251201msfdc~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251201msfdc~/zettaranc充电直播回放.txt"
+      ],
+      "recordingDirectory": "20251201msfdc~",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251203",
+      "date": "2025-12-03",
+      "title": "交易中如何调整“手紧手松”？（周三晚八）",
+      "summary": "手紧手松的总框架、守紧原则（空头趋势）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251203交易中如何调整“手紧手松”？（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251203交易中如何调整“手紧手松”？（周三晚八）/zettaranc充电直播回放1.txt",
+        "course-assets/逐字稿/20251203交易中如何调整“手紧手松”？（周三晚八）/zettaranc充电直播回放2.txt",
+        "course-assets/逐字稿/20251203交易中如何调整“手紧手松”？（周三晚八）/zettaranc充电直播回放3.txt"
+      ],
+      "recordingDirectory": "20251203交易中如何调整“手紧手松”？（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251208",
+      "date": "2025-12-08",
+      "title": "老主线的新叙事！",
+      "summary": "大盘 / 择时、铜铝逻辑（宏观）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251208老主线的新叙事！.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251208老主线的新叙事！/zettaranc Z哥 充电直播回放.txt"
+      ],
+      "recordingDirectory": "20251208老主线的新叙事！",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251210",
+      "date": "2025-12-10",
+      "title": "成交量与股价最真实的关系 （周三晚八）",
+      "summary": "放量（三档）、缩量 / 平量",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251210成交量与股价最真实的关系 （周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251210成交量与股价最真实的关系 （周三晚八）/zettaranc Z哥 充电直播回放1.txt",
+        "course-assets/逐字稿/20251210成交量与股价最真实的关系 （周三晚八）/zettaranc Z哥 充电直播回放2.txt",
+        "course-assets/逐字稿/20251210成交量与股价最真实的关系 （周三晚八）/zettaranc Z哥 充电直播回放3.txt"
+      ],
+      "recordingDirectory": "20251210成交量与股价最真实的关系 （周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251214",
+      "date": "2025-12-14",
+      "title": "扯淡局~",
+      "summary": "大盘与资金面、曼城阵容逐票（核心持仓）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251214扯淡局~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251214扯淡局~/zettaranc 充电直播回放1.txt"
+      ],
+      "recordingDirectory": "20251214扯淡局~",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251217",
+      "date": "2025-12-17",
+      "title": "为什么说散户输在没有交易节奏（周三晚八）",
+      "summary": "什么是交易节奏、市场节奏（只看两点）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251217为什么说散户输在没有交易节奏（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251217为什么说散户输在没有交易节奏（周三晚八）/zettaranc充电直播回放1.txt",
+        "course-assets/逐字稿/20251217为什么说散户输在没有交易节奏（周三晚八）/zettaranc充电直播回放2.txt",
+        "course-assets/逐字稿/20251217为什么说散户输在没有交易节奏（周三晚八）/zettaranc充电直播回放3.txt"
+      ],
+      "recordingDirectory": "20251217为什么说散户输在没有交易节奏（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251221",
+      "date": "2025-12-21",
+      "title": "茶人小叙~",
+      "summary": "2026 年 A 股进入\"指数贡献 + 结构行情 + 清晰波段\"的全新生态，核心是不踏空\"结构性慢牛\"：底仓放主线/宽基 ETF，动态仓做波段增强；并逐一复盘其关注板块与个股的买卖点。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251221茶人小叙~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251221茶人小叙~/zettaranc充电直播回放.txt"
+      ],
+      "recordingDirectory": "20251221茶人小叙~",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251224",
+      "date": "2025-12-24",
+      "title": "底部暴力K线擒大牛",
+      "summary": "三个前提（缺一难上手）、暴力K线分类",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251224底部暴力K线擒大牛.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251224底部暴力K线擒大牛/zettaranc 充电直播回放.txt"
+      ],
+      "recordingDirectory": "20251224底部暴力K线擒大牛",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251229",
+      "date": "2025-12-29",
+      "title": "茶人小叙~",
+      "summary": "茶叙闲聊 + 复盘 48 只自选池。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251229茶人小叙~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251229茶人小叙~/zettaranc充电直播回放.txt"
+      ],
+      "recordingDirectory": "20251229茶人小叙~",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20251231",
+      "date": "2025-12-31",
+      "title": "最难一课之击穿对手盘！（八点半）",
+      "summary": "Z哥的\"2025年最难一课\"，讲\"击穿对手盘\"：看懂一只票的主导资金（主力/庄）如何用缩量假摔击穿短线对手盘的止损位来洗盘，散户如何设对止损、跟对大哥拿住牛股赚大钱。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20251231最难一课之击穿对手盘！（八点半）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20251231最难一课之击穿对手盘！（八点半）/zettaranc充电直播回放1.txt",
+        "course-assets/逐字稿/20251231最难一课之击穿对手盘！（八点半）/zettaranc充电直播回放2.txt",
+        "course-assets/逐字稿/20251231最难一课之击穿对手盘！（八点半）/zettaranc充电直播回放3.txt"
+      ],
+      "recordingDirectory": "20251231最难一课之击穿对手盘！（八点半）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260104",
+      "date": "2026-01-04",
+      "title": "二楼加餐",
+      "summary": "活跃市值看大盘与资金性质、关键信号：4% 大阳线规则（核心）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260104二楼加餐.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260104二楼加餐/0104二楼加餐.txt"
+      ],
+      "recordingDirectory": "20260104二楼加餐",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260202",
+      "date": "2026-02-02",
+      "title": "喝茶聊聊天~",
+      "summary": "深夜二楼\"喝茶聊天\"加餐，前半段闲扯、后半段用一套\"美女=股票、颜值变现=主力出货、大哥=高位接盘方\"的完整比喻，教识别\"波段结束/主力出货\"的标志（SE），并复盘大盘慢牛回调、定春节前后的收仓节奏。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260202 喝茶聊聊天~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260202 喝茶聊聊天~/zettaranc Z哥 b站充电直播回放.txt"
+      ],
+      "recordingDirectory": "20260202 喝茶聊聊天~",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260204",
+      "date": "2026-02-04",
+      "title": "当前环境下最好的交易策略~",
+      "summary": "当前市场环境怎么判断、关键信号与纪律",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260204  当前环境下最好的交易策略~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260204  当前环境下最好的交易策略~/zettaranc Z哥 b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260204  当前环境下最好的交易策略~/zettaranc Z哥 b站充电直播回放2.txt",
+        "course-assets/逐字稿/20260204  当前环境下最好的交易策略~/zettaranc Z哥 b站充电直播回放3.txt"
+      ],
+      "recordingDirectory": "20260204  当前环境下最好的交易策略~",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260209",
+      "date": "2026-02-09",
+      "title": "务必高度重视川子喊单10万点~",
+      "summary": "大盘 / 资金节奏、S1 卖出体系（本期核心）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260209务必高度重视川子喊单10万点~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260209务必高度重视川子喊单10万点~/zettaranc Z哥 b站充电直播回放.txt"
+      ],
+      "recordingDirectory": "20260209务必高度重视川子喊单10万点~",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260211",
+      "date": "2026-02-11",
+      "title": "节前答疑时间",
+      "summary": "心态与纪律、B1/B2/B3 与市场节奏（对应资金行为）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260211节前答疑时间.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260211节前答疑时间/zettaranc Z哥 b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260211节前答疑时间/zettaranc Z哥 b站充电直播回放2.txt",
+        "course-assets/逐字稿/20260211节前答疑时间/zettaranc Z哥 b站充电直播回放3.txt"
+      ],
+      "recordingDirectory": "20260211节前答疑时间",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260219",
+      "date": "2026-02-19",
+      "title": "进阶】如何大幅提高选股的成功率",
+      "summary": "总纲：市场只有两种赚钱模式、股市三物（三个核心认知）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260219 进阶】如何大幅提高选股的成功率.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260219 进阶】如何大幅提高选股的成功率/zettaranc  Z哥 b站充电直播回放2.txt",
+        "course-assets/逐字稿/20260219 进阶】如何大幅提高选股的成功率/zettaranc Z哥 b站充电回放3.txt",
+        "course-assets/逐字稿/20260219 进阶】如何大幅提高选股的成功率/zettaranc Z哥 b站充电直播回放1.txt"
+      ],
+      "recordingDirectory": "20260219 进阶】如何大幅提高选股的成功率",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260220",
+      "date": "2026-02-20",
+      "title": "瑜伽裤战法",
+      "summary": "小资金定位、常规短线六大误区",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260220瑜伽裤战法.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260220瑜伽裤战法/zettaranc Z哥 b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260220瑜伽裤战法/zettaranc Z哥 b站充电直播回放2.txt",
+        "course-assets/逐字稿/20260220瑜伽裤战法/zettaranc Z哥 b站充电直播回放3.txt"
+      ],
+      "recordingDirectory": "20260220瑜伽裤战法",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260224",
+      "date": "2026-02-24",
+      "title": "展望节后行情如何演绎？",
+      "summary": "节后（次日）在活跃势值空头阶段下该如何应对——手紧、底仓+动态仓分级管理；并用大篇幅精讲砖型图\"第一块砖\"的转折点爆发力选股法，论证A股突破战法为何90%是假的。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260224展望节后行情如何演绎？.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260224展望节后行情如何演绎？/zettaranc Z哥 b站充电直播回放.txt"
+      ],
+      "recordingDirectory": "20260224展望节后行情如何演绎？",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260301",
+      "date": "2026-03-01",
+      "title": "10张难看图形绝不能碰！（周日晚八）",
+      "summary": "十张难看图形（核心离场纪律）、扭一扭 / 多头排列（买点与均线）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260301 10张难看图形绝不能碰！（周日晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260301 10张难看图形绝不能碰！（周日晚八）/Z哥b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260301 10张难看图形绝不能碰！（周日晚八）/Z哥充电直播回放2.txt"
+      ],
+      "recordingDirectory": "20260301 10张难看图形绝不能碰！（周日晚八）",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260304",
+      "date": "2026-03-04",
+      "title": "为什么又被炸成德A兰？（周三晚八）",
+      "summary": "大局/宏观判断、当前盘面与仓位纪律",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260304 为什么又被炸成德A兰？（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260304 为什么又被炸成德A兰？（周三晚八）/Z哥b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260304 为什么又被炸成德A兰？（周三晚八）/Z哥b站充电直播回放3.txt",
+        "course-assets/逐字稿/20260304 为什么又被炸成德A兰？（周三晚八）/Z哥充电直播回放2.txt"
+      ],
+      "recordingDirectory": "20260304 为什么又被炸成德A兰？（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260309",
+      "date": "2026-03-09",
+      "title": "补充两个重要技能点",
+      "summary": "大盘当前阶段：穿越火线（只拿强票共振）、趋弱留强（只留强）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260309补充两个重要技能点.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260309补充两个重要技能点/Z哥b站充电直播回放1.txt"
+      ],
+      "recordingDirectory": "20260309补充两个重要技能点",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260311",
+      "date": "2026-03-11",
+      "title": "九篇心法精讲（十年后版） 周三晚九",
+      "summary": "宏观：川普打伊朗的\"五大立功表现\"与A股机会、九篇心法回顾（本期只讲前三篇）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260311九篇心法精讲（十年后版） 周三晚九.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260311九篇心法精讲（十年后版） 周三晚九/Z哥 b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260311九篇心法精讲（十年后版） 周三晚九/Z哥 b站充电直播回放2.txt"
+      ],
+      "recordingDirectory": "20260311九篇心法精讲（十年后版） 周三晚九",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260316",
+      "date": "2026-03-16",
+      "title": "先破坏，再建设。（周日晚八）",
+      "summary": "活跃市值：择时总纲（本期核心）、A股本质三因素（政策/资金/情绪）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260316 先破坏，再建设。（周日晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260316 先破坏，再建设。（周日晚八）/zettaranc b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260316 先破坏，再建设。（周日晚八）/zettaranc b站充电直播回放2.txt"
+      ],
+      "recordingDirectory": "20260316 先破坏，再建设。（周日晚八）",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260318",
+      "date": "2026-03-18",
+      "title": "砖型图的核心用法（周三晚八）",
+      "summary": "择时（活跃市值 / 空头区间）、砖型图数砖规则（核心）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260318砖型图的核心用法（周三晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260318砖型图的核心用法（周三晚八）/zettaranc b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260318砖型图的核心用法（周三晚八）/zettaranc b站充电直播回放2.txt",
+        "course-assets/逐字稿/20260318砖型图的核心用法（周三晚八）/zettaranc b站充电直播回放3.txt"
+      ],
+      "recordingDirectory": "20260318砖型图的核心用法（周三晚八）",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260322",
+      "date": "2026-03-22",
+      "title": "砍柴，挑水，做饭",
+      "summary": "当前杀跌的性质判断（内因/外因）、被套补救：低位筹码换筹码（核心）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260322 砍柴，挑水，做饭.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260322 砍柴，挑水，做饭/zettaranc b站充电直播.txt"
+      ],
+      "recordingDirectory": "20260322 砍柴，挑水，做饭",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260325",
+      "date": "2026-03-25",
+      "title": "砖型图的三种定式（周三晚7点30）",
+      "summary": "大盘定调（本次时点）、空头区间应对：只卖不买·趋弱留强",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260325 砖型图的三种定式（周三晚7点30）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260325 砖型图的三种定式（周三晚7点30）/zettaranc b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260325 砖型图的三种定式（周三晚7点30）/zettaranc b站充电直播回放2.txt",
+        "course-assets/逐字稿/20260325 砖型图的三种定式（周三晚7点30）/zettaranc b站充电直播回放3.txt",
+        "course-assets/逐字稿/20260325 砖型图的三种定式（周三晚7点30）/zettaranc b站充电直播回放4.txt"
+      ],
+      "recordingDirectory": "20260325 砖型图的三种定式（周三晚7点30）",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260330",
+      "date": "2026-03-30",
+      "title": "全面推演美军若地面取胜概率（周日晚八）",
+      "summary": "大势与配置观点、砖形图用法（本期重点）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260330 全面推演美军若地面取胜概率（周日晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260330 全面推演美军若地面取胜概率（周日晚八）/zettaranc b站充电直播回放.txt"
+      ],
+      "recordingDirectory": "20260330 全面推演美军若地面取胜概率（周日晚八）",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260404",
+      "date": "2026-04-04",
+      "title": "二楼补钟：重要一课",
+      "summary": "当前市场判断（新情况）、大 A 的本质（三个认知）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260404 二楼补钟：重要一课.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260404 二楼补钟：重要一课/zettaranc b站充电直播回放1.txt",
+        "course-assets/逐字稿/20260404 二楼补钟：重要一课/zettaranc b站充电直播回放2.txt",
+        "course-assets/逐字稿/20260404 二楼补钟：重要一课/zettaranc b站充电直播回放3.txt",
+        "course-assets/逐字稿/20260404 二楼补钟：重要一课/zettaranc b站充电直播回放4.txt"
+      ],
+      "recordingDirectory": "20260404 二楼补钟：重要一课",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260406",
+      "date": "2026-04-06",
+      "title": "二楼加餐",
+      "summary": "用\"活跃市值（筹码沉淀）\"看懂 A 股内在的筹码↔资金交换，判断当前 3800 点位置龙队（924 资金/国家队）是否还在、调整何时结束，并强调基本功与空头区间纪律。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260406二楼加餐.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260406二楼加餐/0406二楼加餐.txt"
+      ],
+      "recordingDirectory": "20260406二楼加餐",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260408",
+      "date": "2026-04-08",
+      "title": "筹码理论",
+      "summary": "筹码理论（核心用法）、活跃市值与择时",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260408筹码理论.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260408筹码理论/0408筹码理论P1.txt",
+        "course-assets/逐字稿/20260408筹码理论/0408筹码理论P3.txt",
+        "course-assets/逐字稿/20260408筹码理论/0408筹码理论P4.txt",
+        "course-assets/逐字稿/20260408筹码理论/0409筹码理论P2.txt"
+      ],
+      "recordingDirectory": "20260408筹码理论",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260412",
+      "date": "2026-04-12",
+      "title": "二六年下半年主线及支线",
+      "summary": "择时：活跃市值阈值（转多/转空）、本期主线/支线/调剂结论（资金流向，4/8-4/10）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260412二六年下半年主线及支线.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260412二六年下半年主线及支线/0412下半年主线及支线P2.txt",
+        "course-assets/逐字稿/20260412二六年下半年主线及支线/0412下半年主线及支线P3.txt",
+        "course-assets/逐字稿/20260412二六年下半年主线及支线/0412二六年下半年主线及支线P1.txt"
+      ],
+      "recordingDirectory": "20260412二六年下半年主线及支线",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260415",
+      "date": "2026-04-15",
+      "title": "知行交易系统总结",
+      "summary": "模块总图（体系骨架）、择时（最重要模块）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260415知行交易系统总结.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260415知行交易系统总结/0415知行交易系统P2.txt",
+        "course-assets/逐字稿/20260415知行交易系统总结/0415知行交易系统P3.txt",
+        "course-assets/逐字稿/20260415知行交易系统总结/0416知行交易系统P1.txt"
+      ],
+      "recordingDirectory": "20260415知行交易系统总结",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260419",
+      "date": "2026-04-19",
+      "title": "二楼加餐",
+      "summary": "筹码峰：只看日线、量价关系筛股（本期核心）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260419二楼加餐.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260419二楼加餐/0419二楼加餐P1.txt",
+        "course-assets/逐字稿/20260419二楼加餐/0419二楼加餐P2.txt"
+      ],
+      "recordingDirectory": "20260419二楼加餐",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260422",
+      "date": "2026-04-22",
+      "title": "MACD用法",
+      "summary": "MACD 三大核心用法、背离背后的资金逻辑",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260422MACD用法.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260422MACD用法/0422MACD用法P1.txt",
+        "course-assets/逐字稿/20260422MACD用法/0422MACD用法P2.txt",
+        "course-assets/逐字稿/20260422MACD用法/0422MACD用法P3.txt"
+      ],
+      "recordingDirectory": "20260422MACD用法",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260429",
+      "date": "2026-04-29",
+      "title": "三种战法摸底考试",
+      "summary": "考试结构与评分（=三种战法的权重）、三种战法各自适用的行情段",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260429三种战法摸底考试.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260429三种战法摸底考试/三种战法摸底考试P1.txt",
+        "course-assets/逐字稿/20260429三种战法摸底考试/三种战法摸底考试P2.txt",
+        "course-assets/逐字稿/20260429三种战法摸底考试/三种战法摸底考试P3.txt"
+      ],
+      "recordingDirectory": "20260429三种战法摸底考试",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260503",
+      "date": "2026-05-03",
+      "title": "Z家茶馆",
+      "summary": "一期\"茶馆闲聊 + 带货 + 毕业交代\"的二楼直播：Z哥宣布一年课程收官、直播回归 2023-24 年自由闲聊（蛋逼）节奏，以抽鞋、点名送奶茶、念 SC 为主，几乎无交易教学。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260503Z家茶馆.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260503Z家茶馆/0503Z家茶馆儿P1.txt",
+        "course-assets/逐字稿/20260503Z家茶馆/0503Z家茶馆儿P2.txt"
+      ],
+      "recordingDirectory": "20260503Z家茶馆",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260504",
+      "date": "2026-05-04",
+      "title": "人生最重要的四个圈儿~",
+      "summary": "五四青年节限定版 Z talk（纯人生课，非交易课）：用\"高尔夫→体育→人生\"的\"四个圈\"能力框架讲人生成长，后半段落到\"如何抓到羊角蜜\"（追女生）。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260504人生最重要的四个圈儿~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260504人生最重要的四个圈儿~/0504人生最重要的四个圈~P1.txt",
+        "course-assets/逐字稿/20260504人生最重要的四个圈儿~/0504人生最重要的四个圈儿P2.txt",
+        "course-assets/逐字稿/20260504人生最重要的四个圈儿~/0504人生最重要的四个圈儿P3.txt"
+      ],
+      "recordingDirectory": "20260504人生最重要的四个圈儿~",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260505",
+      "date": "2026-05-05",
+      "title": "国足亚洲杯首场",
+      "summary": "深夜看球夜：U17 亚洲杯国足 0:0 印尼 + 欧冠半决赛阿森纳 vs 马竞（1:0 晋级）。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260505国足亚洲杯首场.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260505国足亚洲杯首场/0505看球P1.txt",
+        "course-assets/逐字稿/20260505国足亚洲杯首场/0505看球P2.txt",
+        "course-assets/逐字稿/20260505国足亚洲杯首场/0505看球P3.txt"
+      ],
+      "recordingDirectory": "20260505国足亚洲杯首场",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260517",
+      "date": "2026-05-17",
+      "title": "川儿与世界杯",
+      "summary": "时政/体育闲聊期：借\"特朗普率美企 CEO 访华 + 世界杯转播权\"谈中美大国博弈与全球格局，全程几乎没有可操作的交易内容，仅散落宏观/楼市市场观点。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260517川儿与世界杯.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260517川儿与世界杯/0517川儿与世界杯P2.txt",
+        "course-assets/逐字稿/20260517川儿与世界杯/0517川儿与世界杯P3.txt",
+        "course-assets/逐字稿/20260517川儿与世界杯/0517川儿和世界杯P1.txt"
+      ],
+      "recordingDirectory": "20260517川儿与世界杯",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260520",
+      "date": "2026-05-20",
+      "title": "国内十大城市",
+      "summary": "城市闲聊第一期：Z哥用\"政策红利 / 城市环境 / 教育体系 / 人口素质 / 商业环境 / 医疗水平 / 消费水平\"七维度打分，排\"2026 中国十大最具发展潜力城市\"（北京、上海、广州、深圳、杭州、成都、武汉、南京、苏州、重庆），并以百度地图带观众\"云游北京\"。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260520国内十大城市.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260520国内十大城市/0520国内十大城市P1.txt",
+        "course-assets/逐字稿/20260520国内十大城市/0520国内十大城市P2.txt",
+        "course-assets/逐字稿/20260520国内十大城市/0520国内十大城市P3.txt"
+      ],
+      "recordingDirectory": "20260520国内十大城市",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260524",
+      "date": "2026-05-24",
+      "title": "AI与金融新博弈",
+      "summary": "这场从八部门限制违法境外投资的消息谈到中美 AI 和金融。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260524AI与金融新博弈.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260524AI与金融新博弈/0524AI与金融新博弈P1.txt",
+        "course-assets/逐字稿/20260524AI与金融新博弈/0524AI与金融新博弈P2.txt",
+        "course-assets/逐字稿/20260524AI与金融新博弈/0524AI与金融新博弈P3.txt"
+      ],
+      "recordingDirectory": "20260524AI与金融新博弈",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260531",
+      "date": "2026-05-31",
+      "title": "Z家茶馆儿~",
+      "summary": "用球赛讲趋势纪律（核心）、盘口/情绪与\"看对也亏钱\"",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260531Z家茶馆儿~.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260531Z家茶馆儿~/0531Z家茶馆P1.txt",
+        "course-assets/逐字稿/20260531Z家茶馆儿~/0531Z家茶馆P2.txt",
+        "course-assets/逐字稿/20260531Z家茶馆儿~/0531Z家茶馆儿P3.txt"
+      ],
+      "recordingDirectory": "20260531Z家茶馆儿~",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260603",
+      "date": "2026-06-03",
+      "title": "李宁为什么签库里",
+      "summary": "纯商业/品牌营销分析：Z哥以球鞋博主身份拆解李宁重金签下库里背后的三层逻辑（聚焦篮球、出海船票、跨国并购）与三大风险。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260603李宁为什么签库里.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260603李宁为什么签库里/0603李宁为什么签库里？P1.txt",
+        "course-assets/逐字稿/20260603李宁为什么签库里/0603李宁为什么签库里？P2.txt"
+      ],
+      "recordingDirectory": "20260603李宁为什么签库里",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260614",
+      "date": "2026-06-14",
+      "title": "提升判断力",
+      "summary": "判断力总纲（本期内力核心）、三个认知误区（先破）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260614提升判断力.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260614提升判断力/0614提升判断力P1.txt",
+        "course-assets/逐字稿/20260614提升判断力/0614提升判断力P2.txt",
+        "course-assets/逐字稿/20260614提升判断力/0614提升判断力P3.txt",
+        "course-assets/逐字稿/20260614提升判断力/0614提升判断力P4.txt"
+      ],
+      "recordingDirectory": "20260614提升判断力",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260617",
+      "date": "2026-06-17",
+      "title": "Z家茶馆儿~闲聊",
+      "summary": "宏观 / 市场观点、套利逻辑（他反复讲的\"赚钱机会\"背后的市场逻辑）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260617Z家茶馆儿~闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260617Z家茶馆儿~闲聊/0617Z家茶馆儿~闲聊P1.txt",
+        "course-assets/逐字稿/20260617Z家茶馆儿~闲聊/0617Z家茶馆儿~闲聊P2.txt",
+        "course-assets/逐字稿/20260617Z家茶馆儿~闲聊/0617Z家茶馆儿~闲聊P3.txt",
+        "course-assets/逐字稿/20260617Z家茶馆儿~闲聊/0617Z家茶馆儿~闲聊P4.txt"
+      ],
+      "recordingDirectory": "20260617Z家茶馆儿~闲聊",
+      "videos": 4,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260621",
+      "date": "2026-06-21",
+      "title": "周日闲聊",
+      "summary": "端午后的周日闲聊（父亲节），纯\"淡逼\"杂谈，无具体战法/买点教学。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260621周日闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260621周日闲聊/0621周日闲聊P1.txt",
+        "course-assets/逐字稿/20260621周日闲聊/0621周日闲聊P2.txt",
+        "course-assets/逐字稿/20260621周日闲聊/0621周日闲聊P3.txt"
+      ],
+      "recordingDirectory": "20260621周日闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260730",
+      "date": "2026-07-30",
+      "title": "小米澎程技术发布会",
+      "summary": "宏观叙事（美国干韩国·五栋楼）、产业资本 / 定价权（小米 · 巴菲特）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260730小米澎程技术发布会.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260730小米澎程技术发布会/0730小米发布会P2.txt",
+        "course-assets/逐字稿/20260730小米澎程技术发布会/0730小米发布会P3.txt",
+        "course-assets/逐字稿/20260730小米澎程技术发布会/0730小米澎程发布会P1.txt"
+      ],
+      "recordingDirectory": "20260730小米澎程技术发布会",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260805",
+      "date": "2026-08-05",
+      "title": "Z家茶馆儿",
+      "summary": "休整后复播的\"茶馆\"闲聊专场：前段聊买车（油车/电车价值对比）与带货抽奖，后段聊\"美国禁购中国光模块\"新闻和中美博弈。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260805Z家茶馆儿.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260805Z家茶馆儿/0805Z家茶馆儿P1.txt",
+        "course-assets/逐字稿/20260805Z家茶馆儿/0805Z家茶馆儿P2.txt",
+        "course-assets/逐字稿/20260805Z家茶馆儿/0805Z家茶馆儿P3.txt"
+      ],
+      "recordingDirectory": "20260805Z家茶馆儿",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260812",
+      "date": "2026-08-12",
+      "title": "周三闲聊",
+      "summary": "纯闲聊期，无系统战法讲解；核心是\"垃圾时间该休息\"的仓位心法，穿插中美科技/半导体（国产替代）产业逻辑与巴菲特式长期主义认知分享。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260812周三闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260812周三闲聊/0812二楼闲聊P1.txt",
+        "course-assets/逐字稿/20260812周三闲聊/0812二楼闲聊P2.txt",
+        "course-assets/逐字稿/20260812周三闲聊/0813二楼闲聊P3.txt"
+      ],
+      "recordingDirectory": "20260812周三闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260816",
+      "date": "2026-08-16",
+      "title": "浪费中实现目标",
+      "summary": "核心逻辑：浪费=投入、浪费的前提与纪律",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260816浪费中实现目标.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260816浪费中实现目标/0816在浪费中实现目标P1.txt",
+        "course-assets/逐字稿/20260816浪费中实现目标/0816浪费中把握机会P2.txt",
+        "course-assets/逐字稿/20260816浪费中实现目标/0816用浪费抓住机会P3.txt"
+      ],
+      "recordingDirectory": "20260816浪费中实现目标",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260819",
+      "date": "2026-08-19",
+      "title": "七夕专场",
+      "summary": "七夕专场，前半段以情感/星座/相亲/带货闲聊为主（信息密度低），后半段借\"价格\"和\"中美博弈\"展开市场基础认知：价格包含一切信息、共识与流动性、结构论、收费站选方向、以及当前\"垃圾时间、一律当反弹看\"的纪律判断。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260819七夕专场.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260819七夕专场/0819七夕专场P1.txt",
+        "course-assets/逐字稿/20260819七夕专场/0819七夕专场P2.txt",
+        "course-assets/逐字稿/20260819七夕专场/0819七夕专场P3.txt"
+      ],
+      "recordingDirectory": "20260819七夕专场",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260826",
+      "date": "2026-08-26",
+      "title": "稀缺",
+      "summary": "稀缺理论框架（本书核心）、对内：克服自己的稀缺心态",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260826稀缺.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260826稀缺/0826稀缺P1.txt",
+        "course-assets/逐字稿/20260826稀缺/0826稀缺P2.txt",
+        "course-assets/逐字稿/20260826稀缺/0826稀缺P3.txt"
+      ],
+      "recordingDirectory": "20260826稀缺",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260830",
+      "date": "2026-08-30",
+      "title": "周日闲聊",
+      "summary": "周日纯闲聊（博主自称\"纯淡逼局\"），以孙宇晨（孙哥）八卦为主线讲\"规则/做局\"，并借地产\"房贷30年改40年\"政策解读宏观周期与\"跟着国家走\"的纪律；无具体个股、无买点信号。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260830周日闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260830周日闲聊/0830周日闲聊P1.txt",
+        "course-assets/逐字稿/20260830周日闲聊/0830周日闲聊P2.txt",
+        "course-assets/逐字稿/20260830周日闲聊/0830周日闲聊P3.txt"
+      ],
+      "recordingDirectory": "20260830周日闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260902",
+      "date": "2026-09-02",
+      "title": "周三闲聊",
+      "summary": "大钱（社保/险资/产业资本）的思维与玩法、ABC 建仓逻辑（大钱进场的三段）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260902周三闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260902周三闲聊/0902周三闲聊P1.txt",
+        "course-assets/逐字稿/20260902周三闲聊/0902周三闲聊P2.txt",
+        "course-assets/逐字稿/20260902周三闲聊/0902周三闲聊P3.txt"
+      ],
+      "recordingDirectory": "20260902周三闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260906",
+      "date": "2026-09-06",
+      "title": "ztalk茶馆（周日晚八）",
+      "summary": "估值与百分位（本期\"正事\"，英超比喻）、\"阿富汗电信\"故事（国家核心资产上市首日运作模板）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260906 ztalk茶馆（周日晚八）.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260906 ztalk茶馆（周日晚八）/2026-09-06 第1部分.txt",
+        "course-assets/逐字稿/20260906 ztalk茶馆（周日晚八）/2026-09-06第2部分.txt",
+        "course-assets/逐字稿/20260906 ztalk茶馆（周日晚八）/2026-09-06第3部分.txt",
+        "course-assets/逐字稿/20260906 ztalk茶馆（周日晚八）/2026-09-06第4部分.txt",
+        "course-assets/逐字稿/20260906 ztalk茶馆（周日晚八）/2026-09-07第5部分.txt",
+        "course-assets/逐字稿/20260906 ztalk茶馆（周日晚八）/2026-09-07第6部分.txt",
+        "course-assets/逐字稿/20260906 ztalk茶馆（周日晚八）/2026-09-07第7部分（大富翁部分）.txt",
+        "course-assets/逐字稿/20260906 ztalk茶馆（周日晚八）/2026-09-07第8部分（下播晚安）.txt"
+      ],
+      "recordingDirectory": "20260906 ztalk茶馆（周日晚八）",
+      "videos": 0,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260913",
+      "date": "2026-09-13",
+      "title": "信号与噪音",
+      "summary": "围绕纳特·希尔弗《信号与噪声》一书，把\"信号 vs 噪声\"的贝叶斯方法论讲透，并落到三个慢变量（业绩/流动性/政策）与交易决策上；结尾用\"直播间人数\"当盘面做了一次实盘教学，演示盘面语言与人性。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260913信号与噪音.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260913信号与噪音/0913周日闲聊P1.txt",
+        "course-assets/逐字稿/20260913信号与噪音/0913周日闲聊P2.txt",
+        "course-assets/逐字稿/20260913信号与噪音/0913周日闲聊P3.txt"
+      ],
+      "recordingDirectory": "20260913信号与噪音",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260916",
+      "date": "2026-09-16",
+      "title": "理解混沌",
+      "summary": "市场观：经济不是钟表，是雨林、崩盘不是天灾，是结构病",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260916理解混沌.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260916理解混沌/0916混沌P2.txt",
+        "course-assets/逐字稿/20260916理解混沌/0916混沌P3.txt",
+        "course-assets/逐字稿/20260916理解混沌/0916理解混沌P1.txt"
+      ],
+      "recordingDirectory": "20260916理解混沌",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260920",
+      "date": "2026-09-20",
+      "title": "周日闲聊",
+      "summary": "周日纯闲聊（茶、瓷器、鞋子、星座婚恋、送礼指南），无个股/买卖点操作干货；但用\"足球周期\"和\"婚恋/化债\"两大比喻，把\"万物皆周期、大/中/小周期看盘、底部放量与左右侧\"这套心法反复讲了一遍，另夹少量宏观观点。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260920周日闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260920周日闲聊/0920周日闲聊P1.txt",
+        "course-assets/逐字稿/20260920周日闲聊/0920周日闲聊P2.txt",
+        "course-assets/逐字稿/20260920周日闲聊/0920周日闲聊P3.txt"
+      ],
+      "recordingDirectory": "20260920周日闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260923",
+      "date": "2026-09-23",
+      "title": "周三闲聊",
+      "summary": "当前状态判断（垃圾时间）、筹码与出货逻辑（本期核心）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260923周三闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260923周三闲聊/0923周三闲聊P1.txt",
+        "course-assets/逐字稿/20260923周三闲聊/0923周三闲聊P2.txt",
+        "course-assets/逐字稿/20260923周三闲聊/0923周三闲聊P3.txt"
+      ],
+      "recordingDirectory": "20260923周三闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260927",
+      "date": "2026-09-27",
+      "title": "何时看到希望",
+      "summary": "宏观逻辑（当前为什么难）、增量政策工具箱（具体数字）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260927何时看到希望.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260927何时看到希望/0927何时看到希望P1.txt",
+        "course-assets/逐字稿/20260927何时看到希望/0927何时看到希望P2.txt",
+        "course-assets/逐字稿/20260927何时看到希望/0927何时看到希望P3.txt"
+      ],
+      "recordingDirectory": "20260927何时看到希望",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20260930",
+      "date": "2026-09-30",
+      "title": "过节蛋会儿",
+      "summary": "宏观/资产观点、市场观点",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20260930过节蛋会儿.md",
+      "transcripts": [
+        "course-assets/逐字稿/20260930过节蛋会儿/0930过节蛋会儿P1.txt",
+        "course-assets/逐字稿/20260930过节蛋会儿/0930过节蛋会儿P2.txt"
+      ],
+      "recordingDirectory": "20260930过节蛋会儿",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261003",
+      "date": "2026-10-03",
+      "title": "二楼闲聊",
+      "summary": "宏观框架：美股 vs A 股（两个国家的战略路径）、增量政策：地产这波的真实意图",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261003二楼闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261003二楼闲聊/1003二楼闲聊P1.txt",
+        "course-assets/逐字稿/20261003二楼闲聊/1003二楼闲聊P2.txt",
+        "course-assets/逐字稿/20261003二楼闲聊/1003二楼闲聊P3.txt"
+      ],
+      "recordingDirectory": "20261003二楼闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261007",
+      "date": "2026-10-07",
+      "title": "二楼闲聊",
+      "summary": "美股与美债\"谁错了\"、估值差距、世界首富榜、信息闭塞与\"924 表态\"",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261007二楼闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261007二楼闲聊/1007二楼闲聊P1.txt",
+        "course-assets/逐字稿/20261007二楼闲聊/1007二楼闲聊P2.txt",
+        "course-assets/逐字稿/20261007二楼闲聊/1007二楼闲聊P3.txt"
+      ],
+      "recordingDirectory": "20261007二楼闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261011",
+      "date": "2026-10-11",
+      "title": "二楼闲聊",
+      "summary": "政策密集期：别着急、别线性（政策是慢变量）、A股当前位置：五栋楼炸一栋、历史天量套牢、换赛道/垃圾时间",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261011二楼闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261011二楼闲聊/1011二楼茶馆儿P1.txt",
+        "course-assets/逐字稿/20261011二楼闲聊/1011二楼闲聊P2.txt",
+        "course-assets/逐字稿/20261011二楼闲聊/1011二楼闲聊P3.txt"
+      ],
+      "recordingDirectory": "20261011二楼闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261014",
+      "date": "2026-10-14",
+      "title": "周三闲聊",
+      "summary": "大盘节奏与心态（耐心等待、伺机而动）、对手盘（主力/筹码）",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261014周三闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261014周三闲聊/1014周三闲聊P1.txt",
+        "course-assets/逐字稿/20261014周三闲聊/1014周三闲聊P2.txt",
+        "course-assets/逐字稿/20261014周三闲聊/1014周三闲聊P3.txt"
+      ],
+      "recordingDirectory": "20261014周三闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261018",
+      "date": "2026-10-18",
+      "title": "周日闲聊",
+      "summary": "正题从苏州一位 24 岁观众的买房问题展开。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261018周日闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261018周日闲聊/1018周日闲聊P1.txt",
+        "course-assets/逐字稿/20261018周日闲聊/1018周日闲聊P2.txt"
+      ],
+      "recordingDirectory": "20261018周日闲聊",
+      "videos": 2,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261021",
+      "date": "2026-10-21",
+      "title": "周三闲聊",
+      "summary": "最值得接起来读的，是 P2 的「没人交筹码」和 P3 的「择时对应的是遵守纪律」。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261021周三闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261021周三闲聊/1021周三闲聊P1.txt",
+        "course-assets/逐字稿/20261021周三闲聊/1021周三闲聊P2.txt",
+        "course-assets/逐字稿/20261021周三闲聊/1021周三闲聊P3.txt"
+      ],
+      "recordingDirectory": "20261021周三闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261025",
+      "date": "2026-10-25",
+      "title": "景德镇开会",
+      "summary": "景德镇现场，前半场真在讲瓷器和骑车。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261025景德镇开会.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261025景德镇开会/1025出差中.txt"
+      ],
+      "recordingDirectory": "20261025景德镇开会",
+      "videos": 1,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261028",
+      "date": "2026-10-28",
+      "title": "周三闲聊",
+      "summary": "从景德镇回来，Z哥先问观众，昨天到底亏了多少，为什么今天盘面一变，心态也跟着变。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261028周三闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261028周三闲聊/1028周三闲聊P1.txt",
+        "course-assets/逐字稿/20261028周三闲聊/1028周三闲聊P2.txt",
+        "course-assets/逐字稿/20261028周三闲聊/1028周三闲聊P3.txt"
+      ],
+      "recordingDirectory": "20261028周三闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261101",
+      "date": "2026-11-01",
+      "title": "周日闲聊",
+      "summary": "同一晚的「回购注销」能指把烧坏的杯子当场砸掉，「分批放飞」是他打算卖手里的显卡，而「龙队持仓」又有一张真正举到镜头前的沪深 300 ETF 图。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261101周日闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261101周日闲聊/1101周日闲聊P1.txt",
+        "course-assets/逐字稿/20261101周日闲聊/1101周日闲聊P2.txt",
+        "course-assets/逐字稿/20261101周日闲聊/1101周日闲聊P3.txt"
+      ],
+      "recordingDirectory": "20261101周日闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261104",
+      "date": "2026-11-04",
+      "title": "周三闲聊",
+      "summary": "Z 哥先让观众回看 11 月 3 日的分时图，报出北向资金的模型估算，又谈什么迹象才能让他相信大资金的动作有持续性。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261104周三闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261104周三闲聊/1104周三闲聊P1.txt",
+        "course-assets/逐字稿/20261104周三闲聊/1104周三闲聊P2.txt",
+        "course-assets/逐字稿/20261104周三闲聊/1104周三闲聊P3.txt"
+      ],
+      "recordingDirectory": "20261104周三闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261108",
+      "date": "2026-11-08",
+      "title": "周日闲聊",
+      "summary": "开场十四分钟用手写板聊球，随后复盘成都、大连和一场王者荣耀约战。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261108周日闲聊.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261108周日闲聊/1108周日闲聊P1.txt",
+        "course-assets/逐字稿/20261108周日闲聊/1108周日闲聊P2.txt",
+        "course-assets/逐字稿/20261108周日闲聊/1108周日闲聊P3.txt"
+      ],
+      "recordingDirectory": "20261108周日闲聊",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261111",
+      "date": "2026-11-11",
+      "title": "戏说学院派",
+      "summary": "「学院派」是这期最容易认错的词。",
+      "coverage": "已收录笔记和逐字稿",
+      "note": "course-assets/去水笔记/20261111戏说学院派.md",
+      "transcripts": [
+        "course-assets/逐字稿/20261111戏说学院派/1111戏说学院派P1.txt",
+        "course-assets/逐字稿/20261111戏说学院派/1111戏说学院派P2.txt",
+        "course-assets/逐字稿/20261111戏说学院派/1111戏说学院派P3.txt"
+      ],
+      "recordingDirectory": "20261111戏说学院派",
+      "videos": 3,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261115",
+      "date": "2026-11-15",
+      "title": "开！",
+      "summary": "",
+      "coverage": "仅有下载临时文件",
+      "note": null,
+      "transcripts": [],
+      "recordingDirectory": "261115开！",
+      "videos": 0,
+      "incompleteDownloads": 3
+    },
+    {
+      "id": "20261122",
+      "date": "2026-11-22",
+      "title": "品茶",
+      "summary": "",
+      "coverage": "仅有下载临时文件",
+      "note": null,
+      "transcripts": [],
+      "recordingDirectory": "261122品茶",
+      "videos": 0,
+      "incompleteDownloads": 3
+    },
+    {
+      "id": "20261125",
+      "date": "2026-11-25",
+      "title": "老黄回归",
+      "summary": "",
+      "coverage": "仅有场次目录",
+      "note": null,
+      "transcripts": [],
+      "recordingDirectory": "261125老黄回归",
+      "videos": 0,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261129",
+      "date": "2026-11-29",
+      "title": "龙之怒",
+      "summary": "",
+      "coverage": "仅有场次目录",
+      "note": null,
+      "transcripts": [],
+      "recordingDirectory": "261129龙之怒",
+      "videos": 0,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261202",
+      "date": "2026-12-02",
+      "title": "出差中闲聊",
+      "summary": "",
+      "coverage": "仅有场次目录",
+      "note": null,
+      "transcripts": [],
+      "recordingDirectory": "261202出差中闲聊",
+      "videos": 0,
+      "incompleteDownloads": 0
+    },
+    {
+      "id": "20261206",
+      "date": "2026-12-06",
+      "title": "周日闲聊",
+      "summary": "",
+      "coverage": "仅有场次目录",
+      "note": null,
+      "transcripts": [],
+      "recordingDirectory": "261206周日闲聊",
+      "videos": 0,
+      "incompleteDownloads": 0
+    }
+  ],
+  "references": [
+    {
+      "title": "研读索引",
+      "path": "course-assets/课程研读索引.md"
+    },
+    {
+      "title": "术语解码",
+      "path": "course-assets/术语解码表.md"
+    },
+    {
+      "title": "指标与公式",
+      "path": "course-assets/指标整理及选股公式.pdf"
+    },
+    {
+      "title": "课堂案例",
+      "path": "course-assets/从B1到卖点的课堂案例.md"
+    },
+    {
+      "title": "模块图",
+      "path": "20260415知行交易系统总结/知行交易模块.png"
+    },
+    {
+      "title": "B1 图例",
+      "path": "course-assets/10张图.png"
+    },
+    {
+      "title": "早期总结",
+      "path": "course-assets/体系元知识.md"
+    },
+    {
+      "title": "2026-10-28 历史快照",
+      "path": "course-assets/体系时令快照.md"
+    },
+    {
+      "title": "旧工作台需求",
+      "path": "course-assets/交易复盘与预案工作台产品需求文档.pdf"
+    },
+    {
+      "title": "旧工作台教材",
+      "path": "trending-trade/assets/course.html"
+    },
+    {
+      "title": "旧工作台导读",
+      "path": "trending-trade/assets/course-workflow.html"
+    },
+    {
+      "title": "使用者交易理念留档",
+      "path": "mimo-handoff/记忆/research_archive/mos_trading_philosophy_1_势道术法器.md"
+    },
+    {
+      "title": "B2 图例",
+      "path": "course-assets/B2常规战法K:N型结构顺势而为.jpg"
+    },
+    {
+      "title": "B2 图例",
+      "path": "course-assets/B2平行重炮.jpg"
+    },
+    {
+      "title": "B2 图例",
+      "path": "course-assets/B2灾后重建.jpg"
+    },
+    {
+      "title": "B2 图例",
+      "path": "course-assets/B2跃跃欲试.jpg"
+    }
+  ]
+}
