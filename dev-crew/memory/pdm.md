@@ -15,3 +15,7 @@ changes_completed: 0
 ## 接手入口
 
 源文件 knowledge/我交易的势道术法器.md、knowledge/rules.json、dev-crew/specs/trading.md。
+
+## 交易台重建
+
+这轮用户反馈改变了优先级：打开首页首先看到市场→板块→个股的机会研究，每日决策簿降为辅助入口。评价下一版是否有价值，先看能否解释某个行业和具体股票为何进入观察范围。

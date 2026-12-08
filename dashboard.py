@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import journal
+import lifecycle
+import trade_api
 from workbench.service import WorkbenchHandler, current
 
 ROOT = Path(__file__).resolve().parent
@@ -29,6 +31,7 @@ def sources():
 
 class Handler(WorkbenchHandler):
     journal_path = journal.DEFAULT_DB
+    ledger_path = lifecycle.DEFAULT_DB
 
     def local_host(self):
         return self.headers.get("Host") in {f"{name}:{self.server.server_port}" for name in ("localhost", "127.0.0.1")}
@@ -57,6 +60,8 @@ class Handler(WorkbenchHandler):
         if path.startswith(("/workbench/", "/api/")) or path == "/workbench":
             return self.serve_workbench(head=self.command == "HEAD")
         try:
+            if path.startswith("/trade/"):
+                return self.json_response(trade_api.get(path, args, self.ledger_path))
             if path == "/desk/journal":
                 return self.json_response({"history": journal.history(day, self.journal_path)})
             if path == "/desk/days":
@@ -78,13 +83,17 @@ class Handler(WorkbenchHandler):
             if path == "/desk/philosophy":
                 return self.file(ROOT / "knowledge", "我交易的势道术法器.md")
             if path in {"/", "/index.html"}:
+                return self.file(ROOT, "desk.html")
+            if path in {"/journal", "/journal/"}:
                 return self.file(ROOT, "index.html")
-            if path in {"/ui/app.js", "/ui/style.css", "/knowledge/rules.json", "/knowledge/sources.json"}:
+            if path in {"/ui/app.js", "/ui/style.css", "/ui/desk.js", "/ui/desk-research.js", "/ui/desk.css", "/ui/discovery.js", "/ui/discovery.css", "/knowledge/rules.json", "/knowledge/sources.json"}:
                 return self.file(ROOT, path[1:])
             if path.startswith("/legacy/"):
                 relative = path[len("/legacy/"):] or "index.html"
                 if Path(relative).suffix in {".js", ".json", ".css", ".html"}:
                     return self.file(ROOT / "legacy", relative)
+        except KeyError:
+            return self.json_response({"error": "未找到该路径或记录。"}, 404)
         except ValueError as exc:
             return self.json_response({"error": str(exc)}, 400)
         except (OSError, sqlite3.Error):
@@ -96,16 +105,21 @@ class Handler(WorkbenchHandler):
         if not self.local_host() or origin != "http://" + self.headers.get("Host", ""):
             return self.json_response({"error": "请在同一工作台内保存。"}, 403)
         parsed = urlsplit(self.path)
-        if parsed.path != "/desk/journal":
-            return self.json_response({"error": "仅复盘日记接受保存。"}, 405)
+        if parsed.path != "/desk/journal" and not parsed.path.startswith("/trade/cases"):
+            return self.json_response({"error": "此路径不接受保存。"}, 405)
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= 180000 or self.headers.get_content_type() != "application/json":
                 raise ValueError("请求格式或大小不符。")
+            payload = json.loads(self.rfile.read(length))
+            if parsed.path.startswith("/trade/cases"):
+                return self.json_response(trade_api.post(parsed.path, payload, self.ledger_path), 201)
             day = parse_qs(parsed.query).get("day", [""])[0]
-            result = journal.save(day, json.loads(self.rfile.read(length)), self.journal_path)
+            result = journal.save(day, payload, self.journal_path)
             return self.json_response(result, 201)
-        except journal.Conflict as exc:
+        except KeyError:
+            return self.json_response({"error": "未找到该路径或记录。"}, 404)
+        except (journal.Conflict, lifecycle.Conflict) as exc:
             return self.json_response({"error": str(exc)}, 409)
         except (ValueError, UnicodeError) as exc:
             return self.json_response({"error": str(exc)}, 400)

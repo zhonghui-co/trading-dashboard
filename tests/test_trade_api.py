@@ -1,0 +1,147 @@
+"""Exercise the actual same-origin endpoints, with temporary ledgers and a read-only archive."""
+import http.client
+import json
+import tempfile
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import urlencode
+from uuid import uuid4
+
+from dashboard import Handler
+from workbench.engine import store
+from workbench.service import current
+
+
+class TradeRoutes(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+
+        class TestHandler(Handler):
+            ledger_path = Path(tmp.name) / "trades.sqlite3"
+            journal_path = Path(tmp.name) / "notes.sqlite3"
+
+            def log_message(self, *_):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), TestHandler)
+        self.port = server.server_port
+        self.origin = f"http://127.0.0.1:{self.port}"
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.03})
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+
+    def call(self, path, *, query=None, payload=None, expected=200, origin=None):
+        if query:
+            path += "?" + urlencode(query)
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        try:
+            headers = {"Origin": origin or self.origin, "Content-Type": "application/json"}
+            body = json.dumps(payload, ensure_ascii=False).encode() if payload is not None else None
+            conn.request("POST" if body is not None else "GET", path, body=body, headers=headers)
+            resp = conn.getresponse()
+            result = json.loads(resp.read())
+            self.assertEqual(resp.status, expected, (path, result))
+            return result
+        finally:
+            conn.close()
+
+    def observe(self, code, day):
+        return dict(type="observe", caseId="roundtrip", requestId=uuid4().hex, day=day, version=0,
+                    data=dict(code=code, name="客户端名称", thesis="复核申万行业资金与趋势",
+                              evidence={"source":"伪造", "day":"2099-01-01"}))
+
+    def event(self, case, kind, day, data, expected=201):
+        cmd = dict(type=kind, book=case["book"], caseId=case["id"], requestId=uuid4().hex,
+                   version=case["version"], day=day, data=data)
+        return self.call("/trade/cases/"+case["id"]+"/events", payload=cmd, expected=expected)
+
+    def ledger(self, day, book="practice"):
+        return self.call("/trade/cases", query={"day":day,"book":book})
+
+    def test_same_origin_server_evidence_and_revision_conflicts(self):
+        day, code = "2026-06-02", "600001.SH"
+        trusted = dict(day=day, source="测试归档", market={"regime":"空"}, sector={"name":"设备"},
+                       stock={"code":code, "name":"观察样本"})
+        cmd = self.observe(code, day)
+        with patch("opportunity.freeze", return_value=trusted) as freeze:
+            self.call("/trade/cases", payload=cmd, expected=403, origin="http://other.example")
+            freeze.assert_not_called()
+            first = self.call("/trade/cases", payload=cmd, expected=201)
+            retry = self.call("/trade/cases", payload=cmd, expected=201)
+            self.assertEqual((first["name"], first["evidence"], retry),("观察样本", trusted, first))
+        reason = {"reason":"缺少确认量"}
+        case = self.event(first, "cancel", day, reason)
+        self.event(first, "cancel", day, {"reason":"旧标签页"}, expected=409)
+        self.assertEqual(case["status"],"cancelled")
+        self.assertEqual(self.ledger(day,"personal")["cases"],[])
+        self.assertEqual(self.ledger("2026-06-01")["cases"],[])
+        self.assertEqual(len(self.ledger(day)["cases"][0]["events"]),2)
+
+    def test_invalid_date_mode_and_endpoint(self):
+        self.call("/trade/rotation", query={"day":"2026-02-30"}, expected=400)
+        self.call("/trade/rotation", query={"day":"2026-06-02","mode":"bad"}, expected=400)
+        self.call("/trade/cases", query={"day":"2026-06-02","book":"unknown"}, expected=400)
+        self.call("/trade/other", expected=404)
+
+    def test_published_archive_from_discovery_to_attribution(self):
+        code = "600000.SH"
+        d0, d1, d2, d3 = ("2026-12-01","2026-12-02","2026-12-03","2026-12-04")
+        if not current() or not store.DB.is_file() or not (store.STATE / "stocks.sqlite").is_file():
+            self.skipTest("此用例需要本机发布的市场与证券历史库。")
+        defaults = self.call("/trade/defaults")
+        if any(day not in defaults["days"] for day in (d0,d1,d2,d3)):
+            self.skipTest("此发行版缺少 2026-12-01 至 12-04 的固定验收区间。")
+        self.assertEqual(defaults["day"],defaults["days"][-1])
+        market = self.call("/trade/market",query={"day":d0})
+        self.assertTrue(market["available"])
+        self.assertTrue(market["market"]["volume"]["close"] > 0)
+        rotation = self.call("/trade/rotation",query={"day":d0, "mode":"chips"})
+        self.assertEqual(rotation["days"][-1],d0)
+        self.assertEqual(rotation["counts"][-1],sum(row["rank"] is not None for row in rotation["rows"]))
+        result = self.call("/trade/candidates",query={"day":d0,"q":code})
+        self.assertEqual([r["code"] for r in result["rows"]], [code])
+        stock = self.call("/trade/security",query={"day":d0,"code":code})
+        self.assertEqual(stock["stock"]["code"],code)
+        self.assertEqual(max(bar["day"] for bar in stock["bars"]),d0)
+
+        case = self.call("/trade/cases",payload=self.observe(code,d0),expected=201)
+        self.assertEqual(case["evidence"]["stock"]["code"],code)
+        self.assertEqual(case["evidence"]["market"],market["market"])
+        self.assertEqual(case["evidence"]["stock"]["bar"]["day"],d0)
+        entry = stock["stock"]["close"]
+        plan = dict(setup="样本确认",trigger="回踩成立",entry=entry,stop=round(entry-0.5,2),
+                    budget=200,harvest="部分兑现",exit="关键位置失效")
+        case = self.event(case,"plan",d0,plan)
+        self.assertEqual((case["plan"]["plannedQty"],case["plan"]["plannedRisk"]),(400,200))
+        windows = [self.call("/trade/fill-window",query={"day":day,"code":code}) for day in (d1,d2,d3)]
+        self.assertTrue(all(w["available"] for w in windows))
+        buy, partial, exit_price = [w["open"] for w in windows]
+        trade = dict(qty=400,price=buy,fee=4,reason="按样本原价登记")
+        self.event(case,"buy",d1,dict(trade,price=windows[0]["high"]+1),expected=400)
+        case = self.event(case,"buy",d1,trade)
+        self.event(case,"sell",d1,dict(trade,qty=100),expected=400)
+        live = self.ledger(d1)
+        h, = live["riskDesk"]["holdings"]
+        self.assertEqual((h["sellableQty"],h["qty"],h["priceDay"]),(0,400,d1))
+        self.assertEqual(h["marketValue"],round(windows[0]["close"]*400,2))
+        self.assertEqual(h["unrealizedPnl"],round((windows[0]["close"]-buy)*400-4,2))
+        case = self.event(case,"sell",d2,dict(trade,qty=100,price=partial,fee=1))
+        self.assertEqual((case["position"]["qty"],case["position"]["sellableQty"]),(300,300))
+        case = self.event(case,"sell",d3,dict(trade,qty=300,price=exit_price,fee=3))
+        self.assertEqual(case["status"],"closed")
+        self.event(case,"review",d3,dict(discipline="遵守预案",lesson="核对确认日及两次兑现"))
+        after = self.ledger(d3)
+        net = round(100*partial + 300*exit_price - 400*buy - 8, 2)
+        self.assertEqual(after["cases"][0]["position"]["realizedPnl"],net)
+        self.assertEqual((after["riskDesk"]["totalHoldings"],after["riskDesk"]["pendingBasis"]),(0,0))
+        self.assertEqual(after["riskDesk"]["bySetup"][0]["label"],"样本确认")
+        self.assertEqual(after["riskDesk"]["byDiscipline"][0]["netPnl"],net)
+        self.assertEqual(self.ledger(d1)["cases"][0]["version"],3)
+        self.assertEqual(self.ledger(d0)["cases"][0]["status"],"planned")
+        self.assertFalse(self.ledger(d3,"personal")["cases"])

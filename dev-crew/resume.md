@@ -6,18 +6,23 @@ active_changes:
     plan_confirmed: false
     verify_confirmed: false
     iterate_count: 0
+  - name: rebuild-trade-lifecycle
+    mode: standard
+    phase: Verify
+    plan_confirmed: false
+    iterate_count: 0
 ---
 
 ## 当前版本
 
-2026-12-08 首次整合。主目录 trading-dashboard。入口为 dashboard.py 和「启动交易工作台.command」。已完成源码整合与工程验收，等待用户在自己的交易流程中体验。当前任务范围来自用户本轮原始委托，单独的方案及最终体验签收尚未发生。
+用户明确优先从活跃市值挖掘行业与个股。主入口已重建为「机会研究 / 交易卡 / 复盘归因」。上一版作为资料和历史账本保留。市场与行业有新于个股的收盘时，用 v6 聚合档显示该日可知的内容。当前工程验收覆盖实际浏览器和从临时空账本开始的一笔完整练习。
 
 ## 恢复顺序
 
-1. 阅读 specs/trading.md 理解用户自己的供需、跟随、止损、放飞、离场。
-2. 从 knowledge/rules.json 的来源 ID 回到 sources.json、课程笔记和逐字稿，历史参数随课次核对。
-3. 阅读 changes/unify-trading-desk/ 下的 proposal、design、impl-log、test-report、review-report，结合 memory/ 里的角色交接推进。
-4. 运行 README 的启动和测试命令。保持 .local/ 真实账本与开发测试隔离。
+1. 看 specs/trading.md，读用户文章和课程规则。新需求及已实现的范围见 changes/rebuild-trade-lifecycle/。旧版背景见 changes/unify-trading-desk/。
+2. 研究代码从 opportunity.py、rotation.py、archive_research.py 和 discovery.py 进入，交易写入见 trade_api.py、lifecycle.py，持仓复核见 riskbook.py。
+3. 新首页 desk.html，与之配套的脚本在 ui/。运行 README 的启动与测试命令，测试使用临时 .sqlite3。
+4. 复现联合筛选可用 2026-12-07 完整归档、市场不限、行业双口径五日跑赢、个股命中任一课程入场初筛。首次实现时得到 50 个行业、1,442 只该范围的可研究成分、47 只命中。重新发布的归档可能修订结果。
 
 ## 待后续有证据时处理
 

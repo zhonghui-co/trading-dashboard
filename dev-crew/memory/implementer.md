@@ -15,3 +15,7 @@ changes_completed: 0
 ## 接手入口
 
 资料增量用 knowledge/build_sources.py、legacy/import_archive.py。行情发布命令用 python3 -m workbench.refresh 先预览。
+
+## 交易台重建
+
+当前实现为机会研究与交易卡。行情、轮动、复合条件和交易事件分别位于 opportunity.py、rotation.py、discovery.py、lifecycle.py。旧应用的浏览器持仓单独保留。新的业务日和保存时间分别记录。

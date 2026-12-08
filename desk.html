@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知行 · 趋势交易台</title>
+<link rel="stylesheet" href="/ui/desk.css">
+<link rel="stylesheet" href="/ui/discovery.css"><script src="/ui/desk-research.js" defer></script><script src="/ui/desk.js" defer></script><script src="/ui/discovery.js" defer></script>
+</head>
+<body>
+<header class="mast"><div class="mast-in">
+<a class="brand" href="#research" aria-label="知行趋势交易台首页"><i aria-hidden="true"><b></b><b></b><b></b></i>知行<span>趋势交易台</span></a>
+<nav aria-label="主导航"><a data-view="research" href="#research">机会研究</a><a data-view="cases" href="#cases">交易卡</a><a data-view="review" href="#review">复盘归因</a></nav>
+<details class="tools"><summary>资料与工具</summary><div><a href="/journal#library">课程与规则</a><a href="/journal">每日决策簿</a><a href="/workbench/">专业图表与旧账本</a><a href="/legacy/index.html">v6 与 v6-flow</a><a href="/desk/philosophy">我的交易理念</a></div></details>
+</div></header>
+<main>
+<div class="page-title"><div><h1 id="view-title">机会研究</h1><p id="view-desc">从市场环境和行业资金，找到值得回到图上核对的标的。</p></div>
+<div class="context"><button id="practice-history" class="quiet" title="使用练习账本，选取较早的归档交易日">从历史日练习</button>
+<label>账本<select id="book"><option value="practice">练习账本</option><option value="personal">个人账本</option></select></label>
+<label>证据截至日<span class="date-switch"><button id="prev-day" aria-label="上一个归档交易日" title="上一个归档交易日">‹</button><input id="asof" type="date" required><button id="next-day" aria-label="下一个归档交易日" title="下一个归档交易日">›</button></span></label>
+</div></div>
+<div id="coverage-note" class="coverage-note" hidden></div>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<section id="research-view" aria-label="机会研究">
+<div id="market-summary" class="metrics"></div>
+<div id="history-panel" class="panel market-history"><div class="panel-title"><div><h2>全市场活跃市值</h2><p>近 20 个归档交易日 · 两种口径各自相对窗口首个有效收盘</p></div><span class="chart-key"><i></i>量能 <i></i>活筹</span></div><canvas id="activity-chart" tabindex="0" role="img" aria-label="全市场量能与活筹相对变化曲线"></canvas><div id="history-range" class="rowhead source"></div><output id="market-crosshair" class="crosshair"></output></div>
+<section id="discovery"></section>
+<details id="rotation" class="panel rotation"><summary>行业轮动 · 十日强弱位次</summary><div class="filters"><label>口径<select id="rotation-mode"><option value="volume">量能</option><option value="chips">活筹</option></select></label><label>优先查看<select id="rotation-sort"><option value="gain5">五日升温最多</option><option value="rank">最新排名最前</option></select></label></div><div id="rotation-body"></div></details>
+<div class="research-grid">
+<section class="panel"><div class="panel-title"><div><h2>行业资金</h2><p>申万二级 · 收盘归档</p></div></div><div class="filters"><label>比较口径<select id="sector-mode"><option value="volume">量能</option><option value="chips">活筹</option></select></label><label>排名依据<select id="rank"><option value="excess5">5 日活跃超额</option><option value="excess1">1 日活跃超额</option><option value="excess20">20 日活跃超额</option><option value="beatDays5">5 日跑赢天数</option><option value="breadthPct">上涨广度</option><option value="activeChange">当日量能增量</option><option value="flow">大单净额</option></select></label></div><label class="checkbox"><input id="dual" type="checkbox">仅看双口径 5 日超额为正</label><label class="checkbox"><input id="broadening" type="checkbox">仅看上涨广度较五日前扩大</label><p class="source" id="rank-source"></p><div id="sectors"></div></section>
+<section class="panel"><div class="panel-title"><div><h2>定式候选</h2><p id="pool-context">全市场</p></div><button id="clear-sector" class="plain" hidden>清除行业</button></div>
+<div class="filters"><label>标的<input id="search" type="search" autocomplete="off" placeholder="输入代码或名称"></label><label>定式<select id="signal"><option value="">入场信号</option><option>B1</option><option>B2</option><option>首砖</option><option>单针</option><option>DD</option><option>全部</option></select></label></div>
+<div id="industry-evidence"></div><label class="sort-label">成分排序<select id="stock-sort"><option value="code">证券代码</option><option value="momentum">五日价格涨幅</option><option value="flow">当日大单净额</option><option value="volume">回调缩量比从低到高</option></select></label><div id="candidate-list"></div></section>
+<section class="panel stock-panel"><div id="security"></div></section>
+</div></section>
+<section id="cases-view" hidden aria-label="交易卡"><div id="queue-stats" class="metrics"></div>
+<div class="case-grid"><section class="panel"><div class="panel-title"><h2>我的交易卡</h2><span id="book-note" class="sub"></span></div><div class="filters"><label>进度<select id="status-filter"><option value="">全部交易卡</option><option value="watching">观察中</option><option value="planned">等待触发</option><option value="holding">持仓管理</option><option value="finished">待复盘</option><option value="reviewed">已复盘</option></select></label></div><div id="queue"></div></section>
+<section class="panel" id="case-detail"></section></div></section>
+<section id="review-view" hidden aria-label="复盘归因"><div id="review-body"></div></section>
+</main>
+</body></html>
