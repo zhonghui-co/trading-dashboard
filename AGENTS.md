@@ -1,6 +1,8 @@
 # 接手续读
 
-本目录是交易工具的维护主项目。用户明确首要目标是沿活跃市值找到板块方向，再挖掘个股机会。完整链路的验收以新首页和逐笔交易卡为准。先读 dev-crew/resume.md 和 dev-crew/blockers.md，随后按任务读取 dev-crew/memory/ 下的角色记忆、dev-crew/specs/trading.md 和当前变更的验收记录。团队协议见 INSTRUCTIONS.md。把新的取舍、可复现的证据、测试结果和下一步写回文件，换会话时从这里恢复。
+本目录是交易工具的维护主项目。用户明确首要目标是沿活跃市值找到板块方向，再挖掘个股机会。用户对上一版的反馈是先理解师父怎样看 K 线、交易员实际怎样发现机会，再决定软件怎么做。先读 [当前任务与恢复顺序](dev-crew/resume.md) 和 [资料缺口](dev-crew/blockers.md)。现有首页和交易卡描述的是已实现的版本，团队提出的新方向与待验证的假设见 [读盘工作台产品规划](dev-crew/changes/plan-chart-workspace/proposal.md)。
+
+团队协议见 INSTRUCTIONS.md。按任务查阅 dev-crew/memory/ 下的角色记忆、dev-crew/specs/trading.md 和相应变更的验收记录。把有来源的课程讲法、用户决定和团队提案分别记清，并保留可复现的历史样本。
 
 用户是学习趋势交易的新手。界面要能回答每个读数的日期、单位、来源和它支持哪一步判断。变更公式先对照 knowledge/rules.json、逐字稿及现有引擎。带日期的入口只显示当时可知的证据；遇到缺口应保留缺口。
 
