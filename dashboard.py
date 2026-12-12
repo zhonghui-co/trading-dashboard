@@ -16,6 +16,10 @@ import trade_api
 from workbench.service import WorkbenchHandler, current
 
 ROOT = Path(__file__).resolve().parent
+TERMINAL_ASSETS = {
+    f"/ui/{asset}.{ext}" for asset in ("terminal", "terminal-search", "charts", "research-pool")
+    for ext in ("js", "css")
+}
 
 
 @lru_cache(maxsize=1)
@@ -27,6 +31,11 @@ def sources():
         if session["note"]:
             paths.add(session["note"])
     return paths
+
+
+class DashboardServer(ThreadingHTTPServer):
+    # Chrome may reconnect all style, script and data requests at once on navigation.
+    request_queue_size = 48
 
 
 class Handler(WorkbenchHandler):
@@ -60,6 +69,9 @@ class Handler(WorkbenchHandler):
         if path.startswith(("/workbench/", "/api/")) or path == "/workbench":
             return self.serve_workbench(head=self.command == "HEAD")
         try:
+            if path.startswith("/terminal/api/"):
+                import terminal_api
+                return self.json_response(terminal_api.get(path, args))
             if path.startswith("/trade/"):
                 return self.json_response(trade_api.get(path, args, self.ledger_path))
             if path == "/desk/journal":
@@ -82,10 +94,14 @@ class Handler(WorkbenchHandler):
                     return self.file(ROOT.parent, name)
             if path == "/desk/philosophy":
                 return self.file(ROOT / "knowledge", "我交易的势道术法器.md")
-            if path in {"/", "/index.html"}:
+            if path in {"/", "/index.html", "/terminal", "/terminal/"}:
+                return self.file(ROOT, "terminal.html")
+            if path in {"/desk", "/desk/"}:
                 return self.file(ROOT, "desk.html")
             if path in {"/journal", "/journal/"}:
                 return self.file(ROOT, "index.html")
+            if path in TERMINAL_ASSETS:
+                return self.file(ROOT, path[1:])
             if path in {"/ui/app.js", "/ui/style.css", "/ui/desk.js", "/ui/desk-research.js", "/ui/desk.css", "/ui/discovery.js", "/ui/discovery.css", "/knowledge/rules.json", "/knowledge/sources.json"}:
                 return self.file(ROOT, path[1:])
             if path.startswith("/legacy/"):
@@ -133,7 +149,7 @@ if __name__ == "__main__":
     parser.add_argument("--open", action="store_true", help="在默认浏览器中打开工作台")
     options = parser.parse_args()
     try:
-        http = ThreadingHTTPServer(("127.0.0.1", options.port), Handler)
+        http = DashboardServer(("127.0.0.1", options.port), Handler)
     except OSError as exc:
         parser.exit(1, f"启动失败（{exc}）。可用 --port 8766 另开站点。\n")
     with http:

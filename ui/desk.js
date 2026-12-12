@@ -60,6 +60,7 @@ function syncURL() {
   if (state.view === "cases" && state.caseId) url.searchParams.set("case",state.caseId);
   else url.searchParams.delete("case");
   url.hash = state.view;
+  $("back-terminal").href="/?"+new URLSearchParams({day:state.day,book:state.book,code:currentCard()?.code || state.code || ""});
   history.replaceState(null,"",url);
 }
 function showView(view) {
@@ -276,7 +277,17 @@ function renderCases() {
   const p=card.plan,pos=card.position,hold=state.risk.holdings?.find(r=>r.id===card.id);
   const evidence=card.evidence || {}, sec=evidence.stock || {},sector=evidence.sector || {},market=evidence.market || {};
   const steps='<div class="case-title"><h2>'+e(card.name)+'</h2>'+chips([stages[card.status]])+'</div><p class="case-meta">'+e(card.code)+' · '+e(card.createdDay)+' 建卡 · '+e(card.lastDay)+' 最近事件</p>';
-  const frozen=details("观察依据与冻结证据",'<dl class="record">'+rec("假设",card.thesis)+rec("证据日",evidence.day)+rec("市场",["量能 "+(market.volume?.regime || "待确认"),"活筹 "+(market.chips?.regime || "待确认")].join(" · "))+rec("行业",sector.name || sec.sectorName)+rec("行业量能增量",signed(sector.activeChange)+" 亿元")+rec("收盘与 J 值",num(sec.close)+" 元 · J "+num(sec.j))+rec("信号",(sec.signals || []).join("、") || "自主观察")+(evidence.screen?rec("筛选条件",[evidence.screen.title,...(Array.isArray(evidence.screen.conditions)?evidence.screen.conditions:[evidence.screen.conditions])].filter(Boolean).join(" · ")):"")+rec("来源",evidence.source)+'</dl>',card.status==="watching");
+  const reading=evidence.terminal;
+  const replay=reading?new URLSearchParams({day:evidence.day,book:state.book,code:card.code,sector:reading.sectorId,
+    start:reading.start,end:reading.end,mode:reading.mode,pin:reading.pin||"",cursor:reading.cursor||"",
+    viewEnd:reading.viewEnd||evidence.day,span:reading.span||45}):null;
+  const tape=reading?rec("终端区间",reading.start+" 至 "+reading.end+" · "+(reading.mode==="chips"?"活筹":"量能"))+
+    rec("活跃市值","全 A "+percent(reading.marketActivity)+" · "+reading.sector+" "+percent(reading.sectorActivity))+
+    rec("区间股价",percent(reading.performance)+" · 行业等权 "+percent(reading.benchmark)+" · 超额 "+signed(reading.excess)+" 点")+
+    rec("行业内名次",(reading.rank || "—")+" / "+reading.valid+"（有效股）")+
+    rec("参照与光标",(reading.pin||"未钉住")+" · "+(reading.cursor||evidence.day))+
+    rec("终端来源",reading.source)+"<dt>打开图证</dt><dd><a id='replay-terminal' href='/?"+e(replay.toString())+"'>回到建卡日和原区间 →</a></dd>":"";
+  const frozen=details("观察依据与冻结证据",'<dl class="record">'+rec("假设",card.thesis)+rec("证据日",evidence.day)+tape+rec("市场",["量能 "+(market.volume?.regime || "待确认"),"活筹 "+(market.chips?.regime || "待确认")].join(" · "))+rec("行业",sector.name || sec.sectorName)+rec("行业量能增量",signed(sector.activeChange)+" 亿元")+rec("收盘与 J 值",num(sec.close)+" 元 · J "+num(sec.j))+rec("信号",(sec.signals || []).join("、") || "自主观察")+(evidence.screen?rec("筛选条件",[evidence.screen.title,...(Array.isArray(evidence.screen.conditions)?evidence.screen.conditions:[evidence.screen.conditions])].filter(Boolean).join(" · ")):"")+rec("来源",evidence.source)+'</dl>',card.status==="watching");
   const plan=p?details("已冻结的预案",'<dl class="record">'+rec("定式",p.setup)+rec("触发条件",p.trigger)+rec("入场 / 止损",num(p.entry)+" / "+num(p.stop)+" 元")+rec("风险预算",num(p.budget)+" 元")+rec("计划股数",num(p.plannedQty,0)+" 股")+rec("计划风险",num(p.plannedRisk)+" 元")+rec("部分兑现",p.harvest)+rec("最终退出",p.exit)+'</dl>',card.status==="planned"):"";
   const pendingBasis=String(card.basisCheck || "").includes("待核对");
   const positions=pos.boughtQty?'<div class="grid-stats">'+stat("剩余 / 可卖",num(pos.qty,0)+" / "+num(pos.sellableQty,0))+stat("买入均价",num(pos.entryAvg))+stat("入场偏差",percent(pos.entryDeviationPct))+stat("已实现净损益",pendingBasis?"待核算":signed(pos.realizedPnl))+stat("累计费用",num(pos.totalFees))+stat("净损益 / 计划风险",pendingBasis||!finite(pos.rMultiple)?"—":num(pos.rMultiple)+" R")+'</div>'+

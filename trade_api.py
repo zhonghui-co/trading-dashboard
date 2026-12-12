@@ -60,6 +60,18 @@ def get(path, args, ledger):
         return opportunity.detail(day, arg("code"))
     if path == "/trade/fill-window":
         return fill_window(day, arg("code"))
+    if path == "/trade/active":
+        journal.check_day(day)
+        book = arg("book", "practice")
+        if book not in lifecycle.BOOKS:
+            raise ValueError("账本类型无效。")
+        if not ledger.is_file():
+            return []
+        cases = lifecycle.snapshot(day, book, ledger)["cases"]
+        return [dict(id=c["id"], code=c["code"], status=c["status"], day=c["createdDay"],
+                     qty=c["position"]["qty"], stop=(c.get("plan") or {}).get("stop"),
+                     pending="待核对" in (c.get("basisCheck") or ""))
+                for c in cases if c["status"] in {"watching", "planned", "holding"}]
     if path == "/trade/cases":
         result = lifecycle.snapshot(day, arg("book","practice"), ledger)
         result["riskDesk"] = riskbook.build(result)
@@ -82,6 +94,9 @@ def post(path, payload, ledger):
         if data.get("sourceVersion") and data["sourceVersion"] != evidence.get("version"):
             raise lifecycle.Conflict("行情版本已更新，请重新核对个股图证。")
         stock = evidence["stock"]
+        if data.get("terminal") is not None:
+            import terminal_api
+            evidence["terminal"] = terminal_api.freeze(day, stock["code"], data["terminal"], evidence.get("version"))
         if data.get("screen") is not None:
             evidence["screen"] = discovery.freeze(day, stock["code"], data["screen"])
             if evidence["screen"]["version"] != evidence["version"]:

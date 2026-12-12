@@ -89,6 +89,33 @@ class TradeRoutes(unittest.TestCase):
         self.call("/trade/cases", query={"day":"2026-06-02","book":"unknown"}, expected=400)
         self.call("/trade/other", expected=404)
 
+    def test_terminal_routes_and_evidence_are_as_of(self):
+        if not current() or not store.DB.is_file() or not (store.STATE / "stocks.sqlite").is_file():
+            self.skipTest("需要同级发布的市场与证券历史库。")
+        day, code = "2025-06-24", "688230.SH"
+        info = self.call("/terminal/api/calendar")
+        if day not in info["days"] or day in info["partialDays"]:
+            self.skipTest("缺少 2025-06-24 整日归档。")
+        self.call("/terminal/api/interval", query={"day":day,"start":day,"end":"2025-06-25"},expected=400)
+        self.call("/terminal/api/charts", query={"day":day,"codes":code,"version":"旧版"},expected=400)
+        self.call("/terminal/api/snapshot", query={"day":day,"length":"1001"},expected=400)
+        self.call("/terminal/api/other",expected=404)
+        cmd = self.observe(code, day)
+        view = dict(mode="volume",sectorId="801081.SI",start="2025-06-20",end=day,
+                    pin="2025-06-25",rank=1,performance=999)
+        cmd["data"]["terminal"] = view
+        self.call("/trade/cases",payload=cmd,expected=400)
+        view["pin"] = "2025-06-20"
+        case = self.call("/trade/cases",payload=cmd,expected=201)
+        frozen = case["evidence"]["terminal"]
+        self.assertEqual((frozen["rank"], frozen["valid"]), (3,160))
+        self.assertAlmostEqual(frozen["performance"],11.18,places=2)
+        self.assertAlmostEqual(frozen["benchmark"],3.78,places=2)
+        self.assertAlmostEqual(frozen["sectorActivity"],13.07,places=2)
+        self.assertEqual(self.call("/trade/active",query={"day":day})[0]["code"],code)
+        self.assertEqual(self.call("/trade/active",query={"day":"2025-06-23"}),[])
+        self.assertEqual(self.call("/trade/active",query={"day":day,"book":"personal"}),[])
+
     def test_published_archive_from_discovery_to_attribution(self):
         code = "600000.SH"
         d0, d1, d2, d3 = ("2026-12-01","2026-12-02","2026-12-03","2026-12-04")

@@ -1,6 +1,6 @@
 ---
 agent: 审查员
-last_updated: 2026-12-08
+last_updated: 2026-12-12
 changes_completed: 0
 ---
 
@@ -19,3 +19,7 @@ changes_completed: 0
 ## 交易台重建
 
 重点核对完整收盘与部分聚合归档切换、不同单位的相对强弱、资金集中度的分母、实际成交超出预算的保留，以及按计划分组的纪律归因。
+
+## 2026-12-12 行情终端
+
+针对时间回放，必测非交易日入口、风险名称能否建卡、搜索后切 B1、16 格多页淘汰、研究组看 K 后的候选范围。见 plan-chart-workspace/review-report.md。
