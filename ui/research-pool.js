@@ -20,13 +20,19 @@
   const mean = xs => xs.length ? xs.reduce((a,b) => a+b, 0) / xs.length : null;
   const isoDay = day => /^\d{4}-\d\d-\d\d$/.test(day);
   let api, panel, editor, toast, toastTimer, draft;
+  let desk, pageTitle, watch, watchView;
+  const overview = document.getElementById("overview");
+  const isOverview = () => !!overview && !overview.hidden;
+  const isWatchlist = () => !!watch && !watch.hidden;
+  const currentPage = () => isOverview() ? "overview" : isWatchlist() ? "watchlist" : panel && !panel.hidden ? "pool" : "";
+  const isOpen = () => !!currentPage();
   let group = DEFAULT_GROUP, selected = "", industry = "", mode = "全部", focusBook;
   let cached, readError = false;
   const context = () => api.getContext();
   const bookLabel = c => ["personal", "real", "个人"].includes(c.book) ? "个人" : "练习";
   const prefix = c => PREFIX + encodeURIComponent(c.book) + ".";
   function notice(message) {
-    const area = panel.open ? panel.querySelector("[data-rp-message]") : toast;
+    const area = isOpen() && !isOverview() ? (isWatchlist() ? watch : panel).querySelector("[data-rp-message]") : toast;
     if (!area) return;
     clearTimeout(toastTimer);
     area.textContent = message;
@@ -150,6 +156,7 @@
   function identity(c, m) {
     const { sector, stock } = resolve(c, m);
     return { sectorId:sector?.id ?? m.sectorId, code:m.code || "",
+      level:sector ? c.snapshot.level || "L2" : m.level || "L2",
       name:(m.code ? stock?.name : sector?.name) || m.name || keyOf(m),
       sectorName:sector?.name || m.sectorName || m.sectorId };
   }
@@ -174,13 +181,17 @@
   }
   function chartTarget(c, m) {
     const { sector, stock } = resolve(c, m);
+    // Industry-only records made before level switching always referred to L2.
+    // Stocks, on the other hand, belong to their as-of industry on this screen.
+    if (!m.code && !sector && m.sectorId && (m.level || "L2") !== (c.snapshot.level || "L2"))
+      return {sectorId:m.sectorId, level:m.level || "L2", code:""};
     if (!sector || (m.code && !valid(quote(stock)?.close))) return null;
     return { sectorId:sector.id, code:m.code || "" };
   }
   function jump(c, m, asCase = false) {
     const target = chartTarget(c, m);
     if (!target) return notice("截止日没有对应行情。");
-    if (panel.open) panel.close();
+    close();
     if (!asCase) return api.locate({ ...target, group });
     const thesis = [m.thesis, m.wait && "等待 " + m.wait, m.invalid && "证伪 " + m.invalid]
       .filter(Boolean).join("。");
@@ -213,20 +224,32 @@
     const m = journal(c).groups.get(DEFAULT_GROUP).get(c.code);
     return !!m && !m.archived;
   }
-  function star() {
-    const c = context(), m = journal(c).groups.get(DEFAULT_GROUP).get(c.code);
-    if (!c.code || !chartTarget(c,c)) { notice("请先选择有报价的个股"); return false; }
-    if (isStarred()) { notice(m.name + " 已在自选"); return true; }
-    const data = { ...m, ...identity(c,c), kind:"member", group:DEFAULT_GROUP,
-      archived:false, baseline:quote(resolve(c,c).stock) };
+  function watchlistIssue(c, target) {
+    if (!target.code || !chartTarget(c,target)) return "请先选择有报价的个股";
+    const { stock } = resolve(c,target);
+    return stock?.riskName || stock?.canObserve === false ? "风险警示或简称待核对，暂不可加入自选。" : "";
+  }
+  function setStar(code, active, onStored) {
+    const c = context(), m = journal(c).groups.get(DEFAULT_GROUP).get(code);
+    const target = m || {code};
+    const { stock } = resolve(c,target);
+    const issue = active && watchlistIssue(c,target);
+    if (issue) { notice(issue); return false; }
+    if (active === !!(m && !m.archived)) {
+      notice(active ? m.name + " 已在自选" : "已移出自选"); return true;
+    }
+    const data = { ...m, ...identity(c,target), kind:"member", group:DEFAULT_GROUP,
+      archived:!active, baseline:active ? quote(stock) : m.baseline };
     return append(c,data,()=>{
       chooseGroup(c, DEFAULT_GROUP);
-      selected = c.code;
+      selected = code;
+      onStored?.();
       refresh();
       api.onChange?.();
-      notice(data.name + " 已加入自选");
+      notice(data.name + (active ? " 已加入自选" : " 已移出自选，可在「已移出」恢复"));
     });
   }
+  function star() { return setStar(context().code, true); }
 
   function endpoints(c) {
     const days = c.snapshot.days;
@@ -319,7 +342,7 @@
 
   function queue(c, rows) {
     const body = rows.map(({m, sector, stock, q, delta, pending}) => {
-      const current = identity(c,m), ready = !!chartTarget(c,m);
+      const current = identity(c,m), target = chartTarget(c,m);
       const perf = c.interval?.stocks?.[m.code];
       const note = [pending && "事件待核", delta.join(" · "), m.wait].filter(Boolean).join(" · ") || "—";
       return `<tr data-member="${esc(keyOf(m))}" aria-selected="${selected === keyOf(m)}">
@@ -327,12 +350,13 @@
           <small>${m.code ? esc(m.code.split(".")[0]) : "行业"}</small></td>
         <td title="${esc(current.sectorName)}">${esc(current.sectorName)}${m.code && !stock ? "（原）" : ""}</td>
         <td title="${esc(m.role)}">${esc(m.role || "—")}</td>
-        ${!ready ? '<td colspan="3" class="rp-gap">当日未收录报价</td>' :
+        ${target?.level ? `<td colspan="3" class="rp-gap">切至申万${target.level === "L1" ? "一级" : "二级"}看图</td>` :
+          !target ? '<td colspan="3" class="rp-gap">当日未收录报价</td>' :
           `<td>${fmt(q?.close)}</td><td>${number(stock?.changePct)}</td>
            <td>${number(perf)}</td>`}
         <td>${number(m.code ? q?.flow : sector?.flow ?? c.snapshot.flow?.find(x => x.id === sector?.id)?.mf)}</td>
         <td class="${delta.length || pending ? "rp-change" : ""}" title="${esc(note)}">${esc(note)}</td>
-        <td><button data-rp="chart"${disabled(!ready)}>看 K</button></td></tr>`;
+        <td><button data-rp="chart"${disabled(!target)}>看 K</button></td></tr>`;
     }).join("");
     return `<section class="rp-pane">
       <div class="rp-bar"><strong title="${esc(group)}">${esc(group)}</strong><span>${rows.length} 项</span>
@@ -400,6 +424,7 @@
   function render(keep = false) {
     const c = context();
     chooseGroup(c, focusBook === c.book ? group : DEFAULT_GROUP);
+    if (industry && !index(c.snapshot).sectors.has(industry)) industry = "";
     const { groups } = journal(c);
     const range = endpoints(c), rows = memberRows(c,groups.get(group));
     const row = rows.find(r => keyOf(r.m) === selected) || rows[0];
@@ -407,12 +432,12 @@
     const scroll = new Map(Array.from(panel.querySelectorAll("[data-scroll]"),
       el => [el.dataset.scroll, [el.scrollLeft,el.scrollTop]]));
     panel.innerHTML = `<div class="rp-header">
-        <h2>研究组合</h2><b>${bookLabel(c)} · ${esc(c.day)}</b>
+        <button data-rp="close" title="返回行情（Esc）">← 回行情</button>
+        <h2>研究池</h2><b>${bookLabel(c)} · ${esc(c.day)}</b>
         <span>区间 ${esc(range.start)} — ${esc(range.end)}</span>
         <button class="rp-push" data-rp="group">新建组合</button>
         <button data-rp="sector"${disabled(!c.sectorId)}>＋ 加行业 ${esc(resolve(c,{sectorId:c.sectorId}).sector?.name)}</button>
-        <button class="rp-primary" data-rp="stock"${disabled(!c.code || !chartTarget(c,c))}>＋ 加个股 ${esc(resolve(c,c).stock?.name)}</button>
-        <button data-rp="close" aria-label="关闭研究组合">✕</button></div>
+        <button class="rp-primary" data-rp="stock"${disabled(!c.code || !chartTarget(c,c))}>＋ 加个股 ${esc(resolve(c,c).stock?.name)}</button></div>
       <div class="rp-top">${directionsTable(c,range,groups)}</div>
       <div class="rp-bottom">${queue(c,rows)}${track(c,row)}</div>
       <div class="rp-footer"><span>${standalone ? "本浏览器" : "本机研究库"} · ${bookLabel(c)}记录</span>
@@ -425,7 +450,8 @@
     });
     const list = panel.querySelector('[data-scroll="queue"]');
     list.tabIndex = -1;
-    list.focus({preventScroll:true});
+    if (!keep || document.activeElement === document.body || document.activeElement.id === "research")
+      list.focus({preventScroll:true});
     const active = panel.querySelector('[data-member][aria-selected=true]');
     if (active) {
       const outer = active.closest(".rp-scroll");
@@ -438,7 +464,7 @@
     const c = context(), lists = journal(c).groups;
     const isMember = kind === "member", isEvent = kind === "event";
     const m = member || {};
-    draft = { kind, m, previous, book:c.book, day:c.day };
+    draft = { kind, m, previous, group, book:c.book, day:c.day };
     const title = isMember ? "加入观察" : isEvent ? previous ? "跟进事件" : "记录事件" : "新建研究组合";
     const groupInput = '<label>组合名称<input name="newGroup" placeholder="如 算力 · 光互联" maxlength="32"></label>';
     const fields = isMember ? `
@@ -492,7 +518,7 @@
     const fail = text => { form.querySelector("output").textContent = text; };
     if (c.day !== day || c.book !== book) return fail("账本或截止日已更改，请重新打开。");
     const fields = Object.fromEntries(Array.from(new FormData(form), ([k,v]) => [k,v.trim()]));
-    const name = kind === "event" ? group : fields.group || fields.newGroup;
+    const name = kind === "event" ? draft.group : fields.group || fields.newGroup;
     if (!name) return fail("请填写组合名称。");
     if ((kind === "group" || kind === "member" && !fields.group) && journal(c).groups.has(name))
       return fail("组合名称已存在。");
@@ -502,6 +528,13 @@
       return fail("请填写事件、来源和发布日期。");
     if (kind === "member" && fields.source && !fields.published)
       return fail("请填写来源的发布日期。");
+    // Editing historical research is allowed. Adding or restoring a stock
+    // in 自选 must satisfy the same as-of rule as the star button.
+    if (kind === "member" && name === DEFAULT_GROUP && m.code) {
+      const old = journal(c).groups.get(name).get(m.code);
+      const issue = (!old || old.archived) && watchlistIssue(c,m);
+      if (issue) return fail(issue);
+    }
     const entry = { kind, group:name };
     if (kind !== "group") Object.assign(entry, identity(c,m), { source:fields.source, published:fields.published });
     if (kind === "member") {
@@ -530,19 +563,84 @@
     if (!chartTarget(c,target) || (type === "stock" && !target.code)) return notice("请先定位有行情的标的。");
     edit("member",identity(c,target));
   }
+  // Keep the current quotes and research on the same date and book. Changing
+  // pages only replaces the main area, so chart selections and drafts survive.
+  function showPage(page) {
+    const previous = currentPage();
+    if (page) api.resetGrid?.();
+    if (previous === "watchlist" && page !== previous) watchView.suspend();
+    if (overview) overview.hidden = page !== "overview";
+    panel.hidden = page !== "pool";
+    if (watch) watch.hidden = page !== "watchlist";
+    if (desk) {
+      desk.hidden = !!page;
+      panel.inert = desk.inert;
+      if (watch) watch.inert = desk.inert;
+    }
+    const links = document.querySelector(".mobile-jump");
+    if (links) links.hidden = !!page;
+    const nav = {"":"home", overview:"overviewLink", pool:"research", watchlist:"watchlistLink"};
+    document.getElementById(nav[previous])?.removeAttribute("aria-current");
+    document.getElementById(nav[page])?.setAttribute("aria-current","page");
+    document.title = (page === "overview" ? "盘面总览 · " : page === "watchlist" ? "自选池 · " : page === "pool" ? "研究池 · " : "") + pageTitle;
+    const hash = page ? "#" + page : "";
+    if (!standalone && location.hash !== hash && (page || ["#pool","#watchlist","#overview"].includes(location.hash))) {
+      history.pushState(null, "", location.pathname + location.search + hash);
+    }
+    if (!page) document.getElementById(nav[previous])?.focus({ preventScroll: true });
+    if (scrollY) window.scrollTo(0,0);
+  }
   function open(id) {
+    if (currentPage() === "pool" && (!id || id === group)) return;
     const c = context();
     chooseGroup(c, id ?? (focusBook === c.book ? group : DEFAULT_GROUP));
     industry = "";
     mode = "全部";
     selected = c.code || c.sectorId;
-    if (!panel.open) panel.showModal();
+    showPage("pool");
     render();
+  }
+  function openOverview() {
+    if (!overview) return;
+    if (!isOverview()) showPage("overview");
+    api.renderOverview?.();
+  }
+  function openWatchlist() {
+    if (!watchView || isWatchlist()) return;
+    showPage("watchlist");
+    renderWatchlist(true);
+  }
+  function renderWatchlist(focus) {
+    const c = context();
+    const entries = journal(c).entries.filter(m => m.kind === "member" && m.group === DEFAULT_GROUP && m.code);
+    watchView.render(c, entries, readError || workspace?.status()?.state === "error", focus);
+  }
+  function close() {
+    if (isOpen()) showPage("");
+  }
+  const targetPage = () => overview && location.hash === "#overview" ? "overview" : location.hash === "#pool" ? "pool" :
+    watchView && location.hash === "#watchlist" ? "watchlist" : "";
+  function route() {
+    const page = targetPage();
+    if (desk?.inert || page === currentPage()) return;
+    if (!page) close();
+    else if (page === "overview") openOverview();
+    else if (page === "watchlist") openWatchlist();
+    else if (!panel.hasChildNodes()) open();
+    else {
+      showPage("pool");
+      render(true);
+    }
+    // A previous fragment may carry stale day, book or symbol parameters.
+    api.sync?.();
   }
   function refresh() {
     const c = context();
     if (editor.open && (draft.day !== c.day || draft.book !== c.book)) editor.close();
-    if (panel.open) render(true);
+    if (!standalone && targetPage() !== currentPage()) route();
+    else if (isOverview()) openOverview();
+    else if (isWatchlist()) renderWatchlist(false);
+    else if (isOpen()) render(true);
   }
 
   function handlePanel(event) {
@@ -566,7 +664,7 @@
     } else {
       selected = key;
       switch (control?.dataset.rp) {
-        case "close": return panel.close();
+        case "close": return close();
         case "group": return edit("group");
         case "sector": case "stock": return add(control.dataset.rp);
         case "reset-filter": industry = ""; break;
@@ -577,7 +675,7 @@
         case "archive":
           return append(c,{...member, archived:true, baseline:quote(resolve(c,member).stock)},()=>{
             api.onChange?.();
-            render();
+            refresh();
             notice("已移出，可从「已移出」恢复。");
           });
         default: if (!row?.dataset.member) return;
@@ -587,7 +685,10 @@
   }
 
   function keyboard(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!["ArrowDown","ArrowUp","Enter","Escape"].includes(event.key)) return;
     event.stopPropagation();
+    if (event.key === "Escape") return close();
     const c = context();
     if (event.key === "Enter" && !event.target.closest("button,a")) {
       const member = journal(c).groups.get(group)?.get(selected);
@@ -604,16 +705,46 @@
   function init(options) {
     api = options;
     if (panel) return refresh();
-    panel = document.createElement("dialog");
+    desk = document.getElementById("desk");
+    pageTitle = document.title;
+    panel = document.createElement("main");
     panel.id = "researchPool";
-    panel.setAttribute("aria-label","研究组合");
+    panel.hidden = true;
+    panel.setAttribute("aria-label","研究池");
     editor = document.createElement("dialog");
     editor.id = "researchEditor";
     editor.setAttribute("aria-label","编辑研究记录");
     toast = document.createElement("div");
     toast.id = "researchNotice";
     toast.setAttribute("role","status");
-    document.body.append(panel,editor,toast);
+    document.body.insertBefore(panel,desk);
+    document.body.append(editor,toast);
+    watch = document.getElementById("watchlist");
+    if (watch) watchView = window.TradingWatchlist.mount(watch, {
+      close, setStar, esc, fmt, signed, tone, bookLabel, loadCharts:api.loadCharts,
+      lookup: (c,code) => index(c.snapshot).stocks.get(code),
+      locate(code) {
+        const target = chartTarget(context(), {code});
+        if (!target) return notice("截止日没有对应行情。");
+        close();
+        api.locate(target);
+      },
+    });
+    if (!standalone) {
+      // Back/forward after a chart or symbol change may change the query
+      // string too. Those same-document entries do not always fire hashchange.
+      window.addEventListener("popstate",route);
+      window.addEventListener("hashchange",route);
+    }
+    if (desk) {
+      // During a date switch the old snapshot must not accept new records.
+      const lock = () => {
+        panel.inert = desk.inert;
+        if (watch) watch.inert = desk.inert;
+      };
+      lock();
+      new MutationObserver(lock).observe(desk,{ attributeFilter:["inert"] });
+    }
     panel.addEventListener("click",handlePanel);
     panel.addEventListener("keydown",keyboard);
     editor.addEventListener("click", e => { if (e.target.closest("[data-cancel]")) editor.close(); });
@@ -628,5 +759,6 @@
       }
     });
   }
-  window.ResearchPool = { init, open, add, star, isStarred, step, events, refresh, groups };
+  window.ResearchPool = { init, open, openOverview, openWatchlist, close, isOpen, isOverview, isWatchlist,
+    add, star, isStarred, step, events, refresh, groups };
 })();

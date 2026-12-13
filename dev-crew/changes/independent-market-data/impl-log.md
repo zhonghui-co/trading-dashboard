@@ -50,4 +50,4 @@ python3 -B -m unittest discover -s tests -p 'test_market_pipeline*.py'
 
 - [x] 将用户放在本项目根的凭证移至本地独立行情目录，限制为 0600。仅本机使用。运行中真实连接、文件权限、Git 忽略及 HTTP 不可访问已分别核对。
 - [x] [取数任务](../../../market_pipeline/worker.py)先记录官方缺口，允许其他来源进入隔离候选库。缺少官方收盘时保留重算标志并停止发布。遇到 40203，后续相同日期范围仅重查受阻项及名录，避免每小时重复处理数千只股票。补齐后重新取数、计算和核验。错误提示只用固定原因和返回码。
-- [x] [数据访问](../../../app/market_access.py)与专业图表共用已发布版本。界面和 API 实测结果见 [验证报告](test-report.md)。工作台根目录分为 app、ui、market_pipeline、workbench、legacy、knowledge、docs、dev-crew、tests，脚本、启动器和试用批语留在根目录。
+- [x] [数据访问](../../../app/market_access.py)与专业图表共用已发布版本。界面和 API 实测结果见 [验证报告](test-report.md)。工作台根目录分为 app、ui、market_pipeline、workbench、legacy、knowledge、docs、dev-crew、tests，当时脚本、启动器和试用批语留在根目录。后续试用批语已迁入[产品文档](../../../docs/product/README.md)。

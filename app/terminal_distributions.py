@@ -1,13 +1,15 @@
-"""Dated industry membership for the five-day strips and the net-flow pane."""
+"""Dated industry membership for the distribution strips and the net-flow pane."""
 from collections import defaultdict
 from functools import lru_cache
 from workbench.engine import review
 from app.opportunity import _iso
 
 
-@lru_cache(maxsize=16)
-def distributions(version, date):
-    # One row per stock and active SW2 sector. A changed membership affects
+# Retain both levels' 21-session windows during day-by-day review. A cache
+# shorter than the window would evict every entry on the next forward scan.
+@lru_cache(maxsize=64)
+def distributions(version, date, level="L2"):
+    # One row per stock and active sector at this level. A changed membership affects
     # today's totals only. Do not backfill earlier dates with today's industry.
     rows = defaultdict(list)
     with review.reader() as db:
@@ -15,13 +17,13 @@ def distributions(version, date):
             SELECT DISTINCT m.sector,b.code,b.c,b.prev,b.flow,i.listed,
                     t.white,t.yellow,t.basis,b.factor
             FROM bar b JOIN member m ON m.code=b.code AND m.begin<=b.day AND b.day<m.end
-            JOIN sector s ON s.id=m.sector AND s.level='L2'
+            JOIN sector s ON s.id=m.sector AND s.level=?
             LEFT JOIN prices.instrument i ON i.code=b.code
             LEFT JOIN prices.metric t ON t.code=b.code AND t.day=b.day
             WHERE b.day=? AND b.c>0 AND (i.listed IS NULL OR i.listed<=b.day)
             AND (nullif(i.delisted,'') IS NULL OR i.delisted>b.day)
         """
-        for sid, code, c, prev, flow, listed, w, y, basis, factor in db.execute(sql, (date,)):
+        for sid, code, c, prev, flow, listed, w, y, basis, factor in db.execute(sql, (level, date)):
             scale = None
             if factor and factor > 0 and basis == "因子":
                 scale = 1 / factor

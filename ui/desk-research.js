@@ -123,7 +123,7 @@ function showCoverage() {
   const historical = feed === "v6" || !(state.verifiedDay && state.day <= state.verifiedDay && state.day >= (state.verifiedFrom || state.verifiedDay));
   box.hidden=!(partial||hasNewer||historical);
   if (historical && !partial && !hasNewer) {
-    box.textContent=state.day + (feed === "v6" ? " · v6 历史聚合，个股研究请切换至原生历史" :
+    box.textContent=state.day + (feed === "v6" ? " · 旧版回放 · v6 历史聚合。研究个股请从行情首页打开机会研究" :
       state.days.includes(state.day) ? " · 历史回放，未通过完整收盘核验" : " · 数据未齐或无归档，无法分析当日行情");
     return;
   }

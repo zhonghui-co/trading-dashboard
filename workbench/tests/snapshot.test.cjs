@@ -126,6 +126,10 @@ test("固定历史样本、页面生成、预案留存、研究和组合贯通",
   assert.equal(evaluate('readStore().personal.watch.join(",")'),"600825.SH");
   assert.match(element("watchRows").innerHTML,/量缩回踩/);
   assert.equal(evaluate("book().watchInfo['600825.SH'].reasons.join('、')"),"B1、单针");
+  await evaluate('change(b=>{b.watchInfo["600825.SH"].reasons.push("B3");});act("watch","600825.SH")');
+  assert.doesNotMatch(element("watchRecord").innerHTML,/value="B3"/);
+  submitWatch("2026-09-21",["B1","单针"],"量缩回踩，保留原关注原因");
+  assert.equal(evaluate('readStore().personal.watchInfo["600825.SH"].reasons.join("、")'),"B1、单针、B3");
   await evaluate('act("watchPreview","000001.SZ")');
   assert.match(element("watchRecord").innerHTML,/加入关注/);
   assert.equal(evaluate("scanState.code"),"000001.SZ");
@@ -396,7 +400,9 @@ test("固定历史样本、页面生成、预案留存、研究和组合贯通",
   await evaluate("act('compareStock',"+JSON.stringify(one)+")");
   assert.equal(evaluate("rotationPlotState.stockChart.code"),one);
   assert.equal(element("dialog").open,false);
-  assert.match(element("stockCanvas").innerHTML,/B3 候选/);
+  assert.doesNotMatch(element("stockCanvas").innerHTML,/B3/);
+  assert.doesNotMatch(evaluate("manual.join()"),/B3/);
+  assert.match(element("stockCanvas").innerHTML,/B2 初筛/);
   assert.match(element("stockCanvas").innerHTML,/首红/);
   assert.match(element("stockCanvas").innerHTML,/data-stock-line="white"/);
   assert.match(element("stockCanvas").innerHTML,/data-stock-line="yellow"/);
@@ -456,12 +462,10 @@ test("固定历史样本、页面生成、预案留存、研究和组合贯通",
   assert.equal(evaluate("memo.compareStock"),one);
   await evaluate('act("linkMode","pairs")');
   assert.match(element("linkBody").innerHTML,/上↑下↓/);
-  // Candidate depends only on the previous B2 candle and the current smaller positive body.
-  assert.equal(evaluate('stockSignals({o:100,c:101},{o:10,c:10.5,flags:64,y:10})[2]'),true);
-  assert.equal(evaluate('stockSignals({o:100,c:106},{o:10,c:10.5,flags:64,y:10})[2]'),false);
-  assert.equal(evaluate('stockSignals({o:100,c:101},null)[2]'),null);
-  assert.deepEqual(Array.from(evaluate('stockSignals({o:8,c:8.1,y:7,j:8,flags:330,short:10,long:75,brick:3},{o:8,c:8.5,y:7,flags:64,brick:2})')),[true,true,true,true,true,true]);
-  assert.deepEqual(Array.from(evaluate('stockSignals(null,null)')),[null,null,null,null,null,null]);
+  assert.deepEqual(Array.from(evaluate('stockSignalRows.map(([label])=>label)')),["B1 低 J","B2 初筛","单针","红砖","首红"]);
+  assert.deepEqual(Array.from(evaluate('stockSignals({o:100,c:101},{o:10,c:10.5,flags:64,y:10})')),[null,null,null,null,null]);
+  assert.deepEqual(Array.from(evaluate('stockSignals({o:8,c:8.1,y:7,j:8,flags:330,short:10,long:75,brick:3},{o:8,c:8.5,y:7,flags:64,brick:2})')),[true,true,true,true,true]);
+  assert.deepEqual(Array.from(evaluate('stockSignals(null,null)')),[null,null,null,null,null]);
   if (evaluate("!!TCatalog.chartHistory")) {
     await evaluate('rotationKey({key:"Home",preventDefault(){}})');
     assert.match(element("linkBody").innerHTML,/历史成分配对自/);

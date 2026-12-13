@@ -26,7 +26,8 @@ class StrengthTest(unittest.TestCase):
                            coverage={"I": {"valid": 3}}, advancing={"I": 2}, sectors={"I": 10})
         self.settings = dict(band="counter", pivot=self.p, flags=["ahead", "both"], cross=False)
 
-    def part(self, day, start, end, feed):
+    def part(self, day, start, end, feed, level):
+        self.assertEqual(level, self.snap.get("level", "L2"))
         self.assertEqual((day, feed), (self.b, "native"))
         if (start, end) == (self.a, self.b):
             return self.window
@@ -69,6 +70,36 @@ class StrengthTest(unittest.TestCase):
             self.group["volume"] = bars(100, None, 110)
             with self.assertRaises(ValueError):
                 self.freeze()
+
+    def test_risk_exclusion_preserves_peer_stats_rank_and_legacy_replay(self):
+        self.group["stocks"][2].update(riskName=True, canObserve=False)  # B outranks A.
+        self.group["stocks"][0].update(riskName=False, canObserve=False)  # C lacks a dated name.
+        self.window["stocks"]["B"] = 23
+        self.window["sectors"]["I"] = 11
+        query = dict(day=[self.b], start=[self.a], end=[self.b], feed=["native"])
+        card = dict(mode="volume", sectorId="I", start=self.a, end=self.b, feed="native")
+        with patch.object(strength.terminal_data, "interval", side_effect=self.part), \
+             patch.object(strength.terminal_data, "snapshot", return_value=self.snap), \
+             patch.object(terminal_api.market_access, "verified", return_value=False):
+            legacy = terminal_api.get("/terminal/api/strength", dict(query, universe=["legacy"]))
+            default = terminal_api.get("/terminal/api/strength", query)
+            self.assertEqual((legacy["universe"], legacy["riskExcluded"]), ("legacy", 0))
+            self.assertEqual((default["universe"], default["riskExcluded"]), ("exST", 1))
+            all_rows, = legacy["sectors"]
+            group, = default["sectors"]
+            self.assertEqual([x["code"] for x in all_rows["stocks"]], ["B", "A", "C"])
+            self.assertEqual(group["stocks"], all_rows["stocks"][1:])
+            self.assertEqual((group["benchmark"], group["valid"], group["up"]), (11, 3, 2))
+            proof = terminal_api.freeze(self.b, "A", dict(card, segment=dict(flags=["ahead"])))
+            self.assertEqual((proof["rank"], proof["valid"], proof["benchmark"]), (2, 3, 11))
+            saved = proof["segment"]
+            self.assertEqual((saved["universe"], saved["matched"], saved["eligible"]), ("exST", 1, 2))
+            with self.assertRaisesRegex(ValueError, "ST"):
+                terminal_api.freeze(self.b, "B", card)
+            with self.assertRaisesRegex(ValueError, "旧卡"):
+                self.freeze(universe="legacy")
+            with self.assertRaises(ValueError):
+                terminal_api.get("/terminal/api/strength", dict(query, universe=["other"]))
 
     def test_card_uses_pinned_server_evidence(self):
         with patch.object(strength.terminal_data, "interval", side_effect=self.part), \

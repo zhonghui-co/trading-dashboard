@@ -146,6 +146,7 @@ class SiteIntegration(unittest.TestCase):
         sessions = {r["id"]: r for r in catalog["sessions"]}
         self.assertEqual(len(sessions), len(catalog["sessions"]))
         rules = json.loads(rules_body)["rules"]
+        self.assertNotIn("b3", {rule["id"] for rule in rules})
         self.assertTrue(all(ref in sessions for rule in rules for ref in rule["sources"]))
         session = sessions["20260415"]
         for source in (session["note"], session["transcripts"][0]):

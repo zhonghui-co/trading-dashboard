@@ -11,7 +11,7 @@ function entries() {
       {code: "601881.SH", name: "中国银河"},
       {code: "600900.SH", name: "长江电力"},
       {code: "600901.SH", name: "长江电力甲"},
-      {code: "999999.SZ", name: "*ST厦门"},
+      {code: "999999.SZ", name: "*ST厦门", riskName:true},
       {code: "999998.SZ", name: "重庆百货"},
     ]},
   ]});
@@ -25,7 +25,12 @@ test("定位按当日简称、首字母、交易所及纯代码检索", () => {
   assert.equal(search(all, "ITFW")[0].sector.id, "A");
   assert.deepEqual(search(all, "zgyh").map(item => item.name), ["中国银河", "中国银行"]);
   assert.deepEqual(search(all, "cjdl").map(item => item.name), ["长江电力", "长江电力甲"]);
-  assert.equal(search(all, "xm")[0].name, "*ST厦门");
+  for (const q of ["", "xm", "ST", "厦门", "99999"]) {
+    assert.ok(!search(all, q, "B").some(item => item.stock?.riskName));
+  }
+  for (const q of ["999999", "999999.SZ", "SZ999999"]) {
+    assert.equal(search(all, q)[0].name, "*ST厦门");
+  }
   assert.equal(search(all, "cqbh")[0].name, "重庆百货");
   assert.equal(search(all, "不存在").length, 0);
   assert.deepEqual(search(all, "", "A").map(item => item.name), ["IT服务Ⅱ", "常山北明"]);

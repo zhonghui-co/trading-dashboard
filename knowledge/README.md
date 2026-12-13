@@ -1,6 +1,6 @@
 # 独立仓库里的交易知识
 
-项目根目录是 `trading-dashboard/`。新会话只拿到这个仓库时，先读[当前交接](../dev-crew/resume.md)、[第三轮答复](../docs/product/产品功能与读盘逻辑（第三轮答复）.md)和[使用者的交易理念](我交易的势道术法器.md)。再按下面的问题查原课或旧实现。
+项目根目录是 `trading-dashboard/`。新会话只拿到这个仓库时，先读[当前交接](../dev-crew/resume.md)、[产品文档与分批批语](../docs/product/README.md)和[使用者的交易理念](我交易的势道术法器.md)。再按下面的问题查原课或旧实现。
 
 本目录按**私人学习仓库**整理，包含课程原文、讲义、图例及历史研究。未上传到远端。若以后准备公开代码，应单独准备公开版，先核对课程、文章、旧工具和历史行情的分享范围。旧软件的 [MIT 许可](trending-trade/LICENSE)随源码保留，课程与行情另行管理。
 
@@ -16,7 +16,7 @@
 | 怎样区分活跃市值和资金流向 | [v6 手册](mimo-handoff/daily-signal-main/handbook.md) · [资金榜设计](mimo-handoff/记忆/tasks/v6-flow.md) · [旧工具说明](trending-trade/README.md) · [历史数据字典](../legacy/README.md) | 量能、活筹、等权股价、大单净额逐个核实日期和分母。两张旧看板以 [v6](mimo-handoff/daily-signal-main/v6.html.txt) 和 [v6-flow](mimo-handoff/daily-signal-main/v6-flow.html.txt) 文本快照保留，用于查设计 |
 | 申万以外还用过哪些标签 | [历史主题分类模板](mimo-handoff/记忆/research_archive/classification_prompt_v2.txt) | 保留核对主营、产业主题和分类依据的做法，省去当次股票清单。历史归类不能倒灌到更早的复盘日 |
 | 如何了解旧团队的理解 | [课程总纲](mimo-handoff/师父课程/课程体系总纲v2全文版.md) · [待回溯线索](mimo-handoff/师父课程/待回溯线索.md) · [历史投研流程](mimo-handoff/管线/BUSINESS.md) · [时令快照](course-assets/体系时令快照.md) | 旧团队的归纳和当期市场看法都带时代背景。旧部署指引仅作沿革参考 |
-| 哪些需求已经定下来 | [原批语](../docs/product/产品功能与读盘逻辑（批语稿）.md) · [第一轮答复与续批](../docs/product/产品功能与读盘逻辑（第一轮答复）.md) · [数据架构草案](../dev-crew/changes/independent-market-data/design.md) | 区分用户决定、师父讲法、软件实际算法和待讨论建议。未验收的方案不要写成已上线 |
+| 哪些需求已经定下来 | [原批语](../docs/product/01-首版设计与试用/00-产品功能与读盘逻辑原始批语.md) · [第一轮答复与续批](../docs/product/01-首版设计与试用/01-第一轮答复与续批.md) · [数据架构草案](../dev-crew/changes/independent-market-data/design.md) | 区分用户决定、师父讲法、软件实际算法和待讨论建议。未验收的方案不要写成已上线 |
 
 ## 2026-12-13 入库范围
 

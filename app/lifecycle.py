@@ -92,7 +92,11 @@ def _plan(code, data):
     planned = shares if is_star else shares // 100 * 100
     if planned > 10**9:
         raise ValueError("倒推的计划股数过大，请核对预算与价格单位。")
-    return dict(setup=_text(data.get("setup") or "自主观察", "定式名称", 40),
+    setup = _text(data.get("setup") or "自主观察", "定式名称", 40)
+    # Only new plans pass this check. Historical events replay verbatim.
+    if re.match(r"B3(?![A-Z0-9])", setup, re.IGNORECASE):
+        raise ValueError("该定式暂停使用，请刷新后重新选择。")
+    return dict(setup=setup,
                 entry=float(entry), stop=float(stop), budget=float(budget), plannedQty=planned,
                 plannedRisk=float(_cash(planned * (entry - stop))), plannedValue=float(_cash(entry * planned)),
                 trigger=_text(data.get("trigger"), "触发条件"), harvest=_text(data.get("harvest"), "部分兑现条件"),

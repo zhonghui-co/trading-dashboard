@@ -1,11 +1,12 @@
 """Terminal regressions against packaged market candles and isolated stock histories."""
 from contextlib import contextmanager
+from datetime import date, timedelta
 import json
 import sqlite3
 import unittest
 from unittest.mock import patch
 
-from app import terminal_data as terminal
+from app import terminal_api, terminal_data as terminal
 
 DAY = "2025-06-24"
 SEMI = "801081.SI"
@@ -45,6 +46,9 @@ class MarketArchive(unittest.TestCase):
         self.assertEqual(data["flowSummary"]["gross_mf"], 489.47)
         self.assertIsNone(sector(data)["flowCount"])
         self.assertIsNone(sector(data)["b1"])
+        self.assertEqual(sector(data)["signalCounts"], dict.fromkeys(("B1", "B2", "单针", "首砖")))
+        self.assertEqual(sector(data)["signalValid"], sector(data)["signalCounts"])
+        self.assertFalse(terminal.trends("2026-12-08")["sectors"])
         self.assertEqual(sector(data)["stocks"], [])
         self.assertFalse(terminal.charts("2026-12-08", ["600001.SH"]))
         self.assertFalse(terminal.interval("2026-12-08", DAY, "2026-12-07")["stocks"])
@@ -60,7 +64,33 @@ class MarketArchive(unittest.TestCase):
         self.assertTrue(new_year["days"][-2].startswith("2025"))
         self.assertTrue(all(sector(new_year)["volume"][-2:]))
 
+    def test_legacy_history_stitches_without_duplicates_and_stops_at_inception(self, _):
+        before = "2024-02-29"
+        page = terminal_api.get("/terminal/api/history", {"day": [DAY], "before": [before], "feed": ["v6"]})
+        self.assertEqual((page["feed"], page["day"], page["version"]), ("v6", DAY, None))
+        self.assertEqual((page["days"][0], page["days"][-1]), ("2023-02-28", "2024-02-28"))
+        self.assertEqual(len(page["sectors"]), 125)
+        tail = terminal.snapshot(DAY, 750)
+        lo, hi = (tail["days"].index(d) for d in ("2023-02-28", before))
+        self.assertEqual(page["days"], tail["days"][lo:hi])
+        for mode in ("volume", "chips"):
+            self.assertEqual(page["market"]["regimes"][mode], tail["market"]["regimes"][mode][lo:hi])
+            for key in (mode, mode+"White"):
+                self.assertEqual(page["market"][key], tail["market"][key][lo:hi])
+                self.assertEqual(sector(page)[key], sector(tail)[key][lo:hi])
+        first = terminal.history(DAY, "2010-01-05")
+        self.assertEqual(first["days"], ["2010-01-04"])
+        self.assertEqual(first["market"]["chips"], [None])
+        self.assertEqual(terminal.history(DAY, first["days"][0])["days"], [])
+        for invalid in ("2025-06-25", "2025-06-22", "2025-02-29", ""):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                terminal.history(DAY, invalid)
+
     def test_reject_bad_input_before_querying_sql(self, _):
+        for route in ("snapshot", "interval", "history", "flows", "strength", "trends"):
+            for feed, level in (("v6", "L1"), ("native", "L3")):
+                with self.subTest(route=route, feed=feed), self.assertRaisesRegex(ValueError, "申万"):
+                    terminal_api.get("/terminal/api/" + route, dict(day=[DAY], feed=[feed], level=[level]))
         for day, length in [(DAY, 0), (DAY, True), (DAY, 1001), ("2025-06-22", 45), ("2025-02-29", 45)]:
             with self.assertRaises(ValueError):
                 terminal.snapshot(day, length)
@@ -190,6 +220,222 @@ class ConstituentHistory(unittest.TestCase):
             with self.assertRaises(ValueError):
                 terminal.calendar("unsupported")
 
+    def test_distribution_distinguishes_individual_warmups_from_zero(self):
+        self.db.executescript("""
+            ALTER TABLE prices.metric ADD COLUMN short;
+            ALTER TABLE prices.metric ADD COLUMN long;
+            ALTER TABLE prices.metric ADD COLUMN brick;
+            UPDATE prices.metric SET flags=0, short=80, long=50, brick=20;
+            UPDATE prices.metric SET brick=NULL WHERE day='20250620';
+        """)
+        def counts():
+            terminal._constituents.cache_clear()
+            row = terminal._constituents(VERSION, "20250624")[0][SEMI]
+            return row["signalCounts"], row["signalValid"]
+
+        self.assertEqual(counts(), ({"B1":0, "B2":None, "单针":0, "首砖":None},
+                                    {"B1":1, "B2":0, "单针":1, "首砖":0}))
+        self.db.executescript("""
+            INSERT INTO prices.metric(code,day,basis,white,yellow,j,flags)
+              VALUES('600001.SH','20250610','因子',20,18,5,0);
+            UPDATE prices.metric SET brick=20, long=NULL;
+        """)
+        self.assertEqual(counts(), ({"B1":0, "B2":0, "单针":None, "首砖":0},
+                                    {"B1":1, "B2":1, "单针":0, "首砖":1}))
+
+    def test_stock_total_market_cap_uses_unrounded_review_day_yi(self):
+        self.db.executescript("""
+            ALTER TABLE bar ADD COLUMN cap REAL;
+            UPDATE bar SET cap=250 WHERE day='20250625';
+            UPDATE bar SET cap=100 WHERE code='600001.SH' AND day='20250624';
+            UPDATE bar SET cap=99.9999 WHERE code='600002.SH';
+            UPDATE bar SET cap=0 WHERE code='600003.SH';
+        """)
+        data = terminal.snapshot(DAY)
+        self.assertEqual([x["cap"] for x in sector(data)["stocks"]], [100, 99.9999, None])
+        self.assertEqual(sector(terminal.snapshot("2025-06-25"), "801054.SI")["stocks"][0]["cap"], 250)
+        self.assertIsNone(terminal._constituents(VERSION, "20250623")[0][SEMI]["stocks"][0]["cap"])
+
+    def test_trends_keep_twenty_sessions_and_prior_endpoint_with_dated_membership(self):
+        # 600001 moves on the review day. A suspended member keeps the old
+        # sector visible in the current list, but is never a daily observation.
+        self.db.executescript("""
+            UPDATE member SET begin='20250624' WHERE code='600001.SH' AND sector='801081.SI';
+            INSERT INTO member VALUES ('600001.SH','801054.SI','20240301','20250624');
+            UPDATE member SET sector='801054.SI' WHERE code='600004.SH';
+            UPDATE prices.metric SET white=17 WHERE day='20250623';
+            UPDATE prices.metric SET yellow=NULL WHERE day='20250620';
+        """)
+        anchor = date.fromisoformat(DAY)
+        dates = [anchor - timedelta(days=i) for i in range(40)]
+        days = [d.strftime("%Y%m%d") for d in dates if d.weekday()<5][:22][::-1]
+        h = terminal.native
+        sid = "801054.SI"
+        query = dict(day=[DAY], feed=["native"], level=["L2"], version=[VERSION])
+        with patch.object(h, "sessions", return_value=tuple(days+["20250625"])), \
+             patch.object(h, "sector_names", return_value={sid:"小金属", SEMI:"半导体"}):
+            result = terminal_api.get("/terminal/api/trends", query)
+            self.assertEqual((result["day"], result["feed"], result["level"], result["version"]),
+                             (DAY, "native", "L2", VERSION))
+            self.assertEqual(result["days"], list(map(terminal._iso, days[-21:])))
+            before = result["sectors"][sid]
+            self.assertEqual([p["day"] for p in before], result["days"])
+            self.assertEqual([(p["trend"],p["trendValid"]) for p in before[-3:]],
+                             [(0,0),(0,1),(None,None)])
+            self.assertIsNone(result["sectors"][SEMI][-2]["trendValid"])
+            self.assertEqual(result["sectors"][SEMI][-1], dict(day=DAY,trend=2,trendValid=2))
+            misses = terminal.distributions.cache_info().misses
+            self.assertEqual(terminal_api.get("/terminal/api/trends", query), result)
+            self.assertEqual(terminal.distributions.cache_info().misses, misses)
+            with self.assertRaisesRegex(ValueError, "版本"):
+                terminal_api.get("/terminal/api/trends", dict(query, version=["stale"]))
+
+    def test_native_levels_keep_distinct_candles_members_flows_and_comparisons(self):
+        h, db, sid = terminal.native, self.db, "801080.SI"
+        db.executescript("""
+            ALTER TABLE series ADD COLUMN a;
+            ALTER TABLE series ADD COLUMN b;
+            UPDATE series SET a=100+CAST(substr(day,-2) AS INT), b=200;
+            CREATE TABLE candles(id,day,ao,ah,al,bo,bh,bl);
+            CREATE TABLE quote_coverage(day,expected,quoted,suspended,missing,status);
+            INSERT INTO series SELECT '801080.SI',day,a-100,b*2 FROM series WHERE id='ALL';
+            INSERT INTO series SELECT '801081.SI',day,a/2,b/2 FROM series WHERE id='ALL';
+            INSERT INTO candles SELECT id,day,a-1,a+1,a-2,b-1,b+1,b-2 FROM series;
+            INSERT INTO member SELECT code,'801080.SI','20250624','99999999' FROM stock
+                WHERE code IN ('600001.SH','600002.SH');
+            UPDATE member SET sector='801054.SI' WHERE code='600002.SH' AND sector='801081.SI';
+            ALTER TABLE prices.metric ADD COLUMN brick;
+            UPDATE prices.metric SET brick=1;
+            UPDATE prices.metric SET flags=2+16+64 WHERE day='20250624' AND code='600001.SH';
+            UPDATE prices.metric SET flags=2+8+16+64 WHERE day='20250624' AND code='600002.SH';
+        """)
+        days = [terminal._iso(d) for d, in db.execute("SELECT day FROM series WHERE id='ALL' ORDER BY day")]
+        for cache in (h._regimes, h._seeds, h._year, h.sessions, h.sector_names):
+            cache.cache_clear()
+            self.addCleanup(cache.cache_clear)
+        query = dict(day=[DAY], feed=["native"], version=[VERSION], level=["L1"])
+        start, mid = "2025-06-20", "2025-06-23"
+
+        def read(route, **args):
+            return terminal_api.get("/terminal/api/" + route, dict(query, **{k:[v] for k,v in args.items()}))
+
+        with patch.object(h, "_calendar", return_value=days), patch.object(terminal, "_calendar", return_value=days), \
+             patch.object(terminal_api.market_access, "verified", return_value=True), \
+             patch.object(terminal, "_index", side_effect=AssertionError("no v6 fallback")):
+            snap = read("snapshot")
+            l1 = sector(snap, sid)
+            self.assertEqual((l1["name"], l1["l1"], l1["members"]), ("电子", "电子", 2))
+            self.assertEqual(l1["volume"][-1], [23,25,22,24])
+            self.assertEqual(l1["chips"][-1], [399,401,398,400])
+            self.assertEqual(l1["signalCounts"], {"B1":1, "B2":1, "单针":1, "首砖":0})
+            self.assertEqual(l1["signalValid"], {"B1":1, "B2":1, "单针":1, "首砖":1})
+            self.assertEqual([x["signalReady"] for x in l1["stocks"]], [["B1","B2","单针","首砖"], []])
+            self.assertEqual(sector(snap, h.UNCLASSIFIED)["signalCounts"], dict.fromkeys(l1["signalCounts"]))
+            self.assertEqual([row.get("flow") for row in l1["recent"]], [None]*4+[0])
+            trends = read("trends")
+            self.assertEqual(trends["days"], days[:-1])
+            self.assertEqual(trends["sectors"][sid][-1], dict(day=DAY,trend=2,trendValid=2))
+            self.assertIsNone(trends["sectors"][sid][-2]["trendValid"])
+            flows = read("flows", sector=sid, since=start)
+            self.assertEqual(flows["flow"], [None, None, 0])
+            page = read("history", before=DAY)
+            for field in ("volume","chips","volumeWhite","chipsWhite"):
+                self.assertEqual(sector(page,sid)[field], l1[field][:-1])
+            window = read("interval", start=start, end=DAY)
+            self.assertEqual(window["sectors"][sid], 0)
+            scan = read("strength", start=start, end=DAY, pivot=mid)
+            self.assertEqual(sector(scan, sid)["gain"], 20)
+            self.assertEqual(scan["riskExcluded"], 1)
+            view = dict(mode="volume", feed="native", level="L1", start=start, end=DAY,
+                        sectorId=sid, segment=dict(pivot=mid, level="L1"))
+            frozen = terminal_api.freeze(DAY, "600001.SH", view, VERSION)
+            self.assertEqual((frozen["sectorActivity"], frozen["benchmark"]), (20, 0))
+            self.assertEqual(frozen["segment"]["sectorLegs"], sector(scan, sid)["legs"])
+            for result in (snap, flows, page, window, scan, frozen, frozen["segment"]):
+                self.assertEqual(result["level"], "L1")
+            with self.assertRaisesRegex(ValueError, "层级"):
+                terminal_api.freeze(DAY, "600001.SH", dict(view, segment={"level":"L2"}), VERSION)
+            with self.assertRaises(ValueError):
+                read("flows", sector=SEMI)
+            query.pop("level")
+            l2 = read("snapshot")
+            self.assertEqual(read("trends")["sectors"][SEMI][-1], dict(day=DAY,trend=1,trendValid=1))
+            self.assertEqual((l2["level"], sector(l2)["l1"]), ("L2", "电子"))
+            self.assertEqual(sector(l2)["volume"][-1], [61,63,60,62])
+            self.assertEqual(read("interval", start=start, end=DAY)["sectors"][SEMI], 10)
+            self.assertEqual(read("snapshot", level="L1"), snap)
+
+    def test_native_annual_history_preserves_anchor_and_long_range_evidence(self):
+        h, db, symbol = terminal.native, self.db, "600001.SH"
+        db.executescript("""
+            DELETE FROM series;
+            ALTER TABLE series ADD COLUMN a;
+            ALTER TABLE series ADD COLUMN b;
+            CREATE TABLE candles(id, day, ao, ah, al, bo, bh, bl);
+            CREATE TABLE quote_coverage(day, expected, quoted, suspended, missing, status);
+            UPDATE prices.instrument SET listed='20200101' WHERE code='600001.SH';
+            INSERT INTO prices.quote VALUES
+              ('600001.SH','20210104',14,18,12,16,110,1,NULL,NULL,NULL,NULL),
+              ('600001.SH','20220601',18,20,12,18,100,1,NULL,NULL,NULL,NULL),
+              ('600001.SH','20230104',18,21,17,20,120,1,NULL,NULL,NULL,NULL);
+        """)
+        origin = date(2021, 1, 4)
+        days = [origin+timedelta(days=i) for i in range((date.fromisoformat(DAY)-origin).days+1)]
+        days = [d.isoformat() for d in days if d.weekday() < 5]
+        db.executemany("INSERT INTO series VALUES ('ALL',?,?,?)",
+                       [(d.replace("-", ""), 100+i, 300+i) for i, d in enumerate(days)])
+        db.executescript("""
+            INSERT INTO series SELECT '801081.SI',day,a-10,b FROM series;
+            INSERT INTO candles SELECT id,day,a-1,a+1,a-2,b-1,b+1,b-2 FROM series;
+        """)
+        for cache in (h._regimes, h._seeds, h._year, h.sessions, h.sector_names):
+            cache.cache_clear()
+            self.addCleanup(cache.cache_clear)
+        query = dict(day=[DAY], feed=["native"], version=[VERSION])
+        with patch.object(h, "_calendar", return_value=days), patch.object(terminal, "_calendar", return_value=days), \
+             patch.object(terminal_api.market_access, "verified", return_value=False), \
+             patch.object(terminal, "_index", side_effect=AssertionError("no v6 fallback")):
+            tail = terminal.snapshot(DAY, 250, feed="native")
+            loaded = tail["days"]
+            while loaded[0] != days[0]:
+                page = terminal_api.get("/terminal/api/history", dict(query, before=[loaded[0]]))
+                self.assertTrue(page["days"])
+                self.assertLess(page["days"][-1], loaded[0])
+                self.assertEqual([s["id"] for s in page["sectors"]], [s["id"] for s in tail["sectors"]])
+                self.assertNotIn("stocks", sector(page))
+                self.assertEqual(len(page["days"]), len(sector(page)["volumeWhite"]))
+                loaded = page["days"] + loaded
+            self.assertGreater(len(loaded), terminal.MAX_LENGTH)
+            self.assertEqual(loaded, days)
+            self.assertEqual(terminal.history(DAY, days[0], "native")["days"], [])
+            chart = terminal_api.get("/terminal/api/charts", dict(query, codes=[symbol], since=[days[0]]))[symbol]
+            self.assertEqual(chart["bars"][0][:4], [7, 9, 6, 8])  # anchored to factor 2 on DAY
+            self.assertIsNone(chart["bars"][1])
+            short = terminal.charts(DAY, symbol, 250, "native")[symbol]
+            self.assertEqual(short, {k: v[-250:] for k, v in chart.items()})
+            flows = terminal_api.get("/terminal/api/flows", dict(query, sector=[SEMI], since=[days[0]]))
+            self.assertEqual(flows["days"], days)
+            self.assertIsNone(flows["flow"][0])  # not a constituent on this earlier day
+            first, pivot, end = days[0], "2022-06-01", "2023-01-04"
+            result = terminal_api.get("/terminal/api/strength", dict(query, start=[first], end=[end], pivot=[pivot]))
+            self.assertEqual(sector(result)["stocks"][0]["stock"], 25)
+            card = dict(mode="volume", sectorId=SEMI, feed="native", start=first, end=end,
+                        span=10, cursor=days[31], viewEnd=days[40], pin=days[5], segment=dict(pivot=pivot))
+            proof = terminal_api.freeze(DAY, symbol, dict(card, b3=True), VERSION)
+            self.assertNotIn("b3", proof)
+            self.assertEqual(proof["marketActivity"], days.index(end))
+            self.assertEqual(proof["segment"]["stockLegs"], [12.5, 11.111111])
+            self.assertEqual(proof["pin"], days[5])
+            for invalid in [dict(cursor=days[30]), dict(pin="2021-01-09"), dict(span=251),
+                            dict(viewEnd="2025-06-25"), dict(start="2021-01-03")]:
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    terminal_api.freeze(DAY, symbol, dict(card, **invalid), VERSION)
+            for invalid in ("2021-01-03", "2025-06-25", "2021-02-29"):
+                with self.assertRaises(ValueError):
+                    terminal.charts(DAY, symbol, feed="native", since=invalid)
+            with self.assertRaisesRegex(ValueError, "版本"):
+                terminal_api.get("/terminal/api/history", dict(query, before=[DAY], version=["stale"]))
+
     def test_dated_membership_breadth_screen_and_five_session_coverage(self):
         case = terminal.snapshot(DAY)
         self.assertEqual(terminal.calendar()["latestFull"], "2025-06-25")
@@ -213,16 +459,30 @@ class ConstituentHistory(unittest.TestCase):
         a, b, c = row["stocks"]
         self.assertEqual((a["name"], a["signals"], a["white"], a["yellow"]), ("甲", ["B1"], 10, 9))
         self.assertEqual(a["volumeRatio"], .8)
+        self.assertIsNone(a["cap"])  # Older archives without bar.cap.
         self.assertAlmostEqual(a["prevVolumeRatio"], 90 / 110)
         self.assertIsNone(b["prevVolumeRatio"])
         self.assertIsNone(c["prevVolumeRatio"])
         self.assertNotIn("bars", a)
         self.assertEqual((b["name"], b["signals"]), ("ST乙", []))
+        self.assertEqual((b["riskName"], b["canObserve"]), (True, False))
         self.assertIsNone(c["changePct"])
         tomorrow = terminal.snapshot("2025-06-25")
         self.assertEqual(sector(tomorrow, "801054.SI")["stocks"][0]["name"], "新名")
         self.assertEqual(tomorrow["flow"][0]["mf_share"], 100)
         self.assertAlmostEqual(tomorrow["flow"][0]["contrib"], 1000 / (13272.26 - 12462.69), places=4)
+
+    def test_risk_flag_uses_review_day_name_and_distinguishes_missing_names(self):
+        names = {"600001.SH": [["20230101", "20250624", "＊ ＳＴ甲"], ["20250625", "99999999", "新名"]],
+                 "600002.SH": [["20230101", "99999999", "ST*乙"]]}
+        self.db.execute("UPDATE meta SET value=? WHERE key='security_names'", (json.dumps(names),))
+        self.db.commit()
+        a, b, unknown = sector(terminal.snapshot(DAY))["stocks"]
+        self.assertTrue(a["riskName"] and b["riskName"])
+        self.assertFalse(a["canObserve"] or a["signals"] or a["b1Valid"])
+        self.assertEqual((unknown["riskName"], unknown["canObserve"]), (False, False))
+        lifted, = sector(terminal.snapshot("2025-06-25"), "801054.SI")["stocks"]
+        self.assertEqual((lifted["riskName"], lifted["canObserve"]), (False, True))
 
     def test_chart_exact_anchor_price_scale_and_gap_alignment(self):
         charts = terminal.charts(DAY, ["600001.SH", "600002.SH", "600004.SH"], 3)

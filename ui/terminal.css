@@ -32,9 +32,7 @@ kbd { color: var(--dim); background: var(--header); padding: 0 3px; border: 1px 
 .date-tools { flex: none; gap: 3px; }
 .locate-button { flex: none; height: 24px; font-size: 12px; color: #bfccd7; }
 .locate-button kbd { margin-left: 4px; }
-.archive-indicator { margin-right: 5px; font-size: 11px; color: var(--dim); }
 .arrow { width: 23px; height: 24px; padding: 0; font: 18px/1 var(--num); color: var(--dim); }
-#day { height: 24px; font: 12px var(--num); }
 .mobile-jump { display: none; }
 .desk { grid-row: 2; display: grid; min-width: 0; min-height: 0; grid-template-columns: clamp(319px, 25.15vw, 415px) minmax(0, 1fr) clamp(280px, 22.2vw, 380px); }
 .pane { min-width: 0; min-height: 0; overflow: hidden; background: var(--surface); }
@@ -72,7 +70,6 @@ kbd { color: var(--dim); background: var(--header); padding: 0 3px; border: 1px 
 .listrow > :nth-child(2), .member > :nth-child(2) { font: 13px/1.2 "Inter","PingFang SC",sans-serif; }
 .listrow[aria-selected=true], .member[aria-selected=true] { background: var(--selected); box-shadow: inset 2px 0 var(--cyan); color: #eff8fc; }
 .listrow[aria-selected=true] > :nth-child(2), .member[aria-selected=true] > :nth-child(2) { color: #c4f0ff; }
-.member .tag { margin-left: 3px; color: var(--gold); font: 10px var(--num); }
 .pane-foot { flex: none; border-top: 1px solid var(--rule); padding: 4px 8px; background: var(--header); font-size: 11px; line-height: 1.45; color: var(--dim); }
 .flow-read { color: var(--text); }
 .charts-pane { display: grid; grid-template-rows: 32px minmax(0, .85fr) minmax(0, .95fr) minmax(0, 1.7fr) 33px; background: var(--bg); }
@@ -184,7 +181,6 @@ dialog::backdrop { background: #06090d99; }
   .brand h1 { gap: 6px; font-size: 16px; }
   .brand h1 span { padding-left: 6px; font-size: 11px; }
   .brand-mark { transform: scale(.8); margin-right: -3px; }
-  .archive-indicator { display: none; }
   .locate-button { font-size: 11px; padding-inline: 3px; }
   .locate-button kbd { display: none; }
   .market-tape { flex-wrap: wrap; gap: 1px 7px; font-size: 11px; }
@@ -205,7 +201,7 @@ a:hover {text-decoration:underline}
 .routes button {color:var(--cyan)}
 .routes select,.pane-heading :is(button,select),.chart-title button,.member-filter :is(button,select),.row-actions button {font-size:11.5px;height:22px;padding:0 6px}
 .desk {grid-template-columns:clamp(322px,27.8vw,470px) minmax(0,1fr) clamp(333px,27.4vw,465px)}
-#loadError {position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:50;border:1px solid #5587a3;box-shadow:0 4px 12px #0005;background:var(--header);padding:7px 18px;color:var(--gold)}
+#loadError {pointer-events:none;position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:50;border:1px solid #5587a3;box-shadow:0 4px 12px #0005;background:var(--header);padding:7px 18px;color:var(--gold)}
 #gridHost {position:fixed;inset:44px 0 0;background:var(--surface);z-index:20}
 .pane-heading {padding-inline:7px;gap:6px;min-height:30px}
 .market-list {scrollbar-gutter:auto;scroll-padding-top:24px}
@@ -224,7 +220,9 @@ a:hover {text-decoration:underline}
 .pane-foot,.breadth-strip {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 7px;font-size:11.5px}
 .pane-foot button {padding:0 4px;color:var(--cyan);font-size:11px;margin-left:3px}
 #scope {margin-left:auto;max-width:42%}
-#memberTitle {overflow:hidden;text-overflow:ellipsis}
+#memberTitle {display:flex;min-width:0;overflow:hidden}
+#memberTitle > :first-child {overflow:hidden;text-overflow:ellipsis}
+#memberPosition {flex:none;white-space:pre;color:var(--cyan);font-variant-numeric:tabular-nums}
 #viewRange,.chart-unit,#sectorLegend {font:11px var(--num);white-space:nowrap;color:var(--dim)}
 .chart-title {white-space:nowrap;min-height:25px;gap:6px;overflow-x:auto;scrollbar-width:none}
 .chart-unit,#sectorLegend,#regime {font-size:12px}
@@ -289,7 +287,7 @@ a:hover {text-decoration:underline}
 }
 @media(min-width:1000px) and (max-width:1180px) {
  .desk {grid-template-columns:30% minmax(0,1fr) 31%}
- .archive-indicator,.chart-toolbar h2,.chart-kind {display:none}
+ .chart-toolbar h2,.chart-kind {display:none}
  .chart-toolbar .toolbar-end {margin:auto}
  .signal-filters small {display:none}
  .listrow,.member,.listhead,.memberhead {grid-template-columns:20px minmax(60px,1.5fr) repeat(4,minmax(36px,1fr)) 28px}
@@ -313,8 +311,6 @@ a:hover {text-decoration:underline}
 }
 
 .plot canvas {position:absolute;inset:0}
-#day {width:114px}
-body.partial #day {color:var(--gold);width:139px}
 .brand h1 {font-size:18px}
 
 
@@ -322,7 +318,6 @@ body.partial #day {color:var(--gold);width:139px}
 #attachedCases {white-space:nowrap;overflow:auto;max-height:38px;font-size:11.5px;padding-top:2px}
 #attachedCases a {margin-right:12px}
 #jumpMessage {color:var(--gold)}
-.archive-indicator {border:0;background:none;padding:0 1px}
 #memberFoot {padding-block:2px}
 .quote-section {padding-bottom:5px}
 #quoteDay {padding-bottom:4px}
@@ -348,25 +343,25 @@ body.partial #day {color:var(--gold);width:139px}
  .refbar {flex-wrap:wrap;justify-content:space-evenly;padding-block:3px;gap:3px 6px}
  .chart-kind {display:none}
  .refbar .seg {order:1}
+ .status-range {white-space:normal}
+ #range {font-size:10px}
  .dataread {font-size:10.5px}
  .market-tape {max-width:100%}
 }
 
-#feed, #quality {height:23px;font-size:11.5px;padding:0 5px}
-#feed {color:var(--cyan);margin-right:6px}
+#quality {height:23px;font-size:11.5px;padding:0 5px}
+#exitReplay {color:var(--cyan);margin-right:6px}
 #quality {color:var(--dim);white-space:nowrap}
 #quality.warn {color:var(--gold);border-color:#614f34}
 #dateQuality {font-size:12px;color:var(--dim)}
 @media (max-width:1390px){.top{gap:9px}.routes{gap:10px}.market-tape {gap:10px}}
 @media (min-width:1000px) and (max-width:1220px){
  .market-tape span:last-child,.locate-button kbd{display:none}
- .archive-indicator{display:inline-block}
  .routes {gap:6px}
 }
 @media (max-width:999px){
  .top .date-tools {order:2;flex:auto;justify-content:flex-end}
  .top #quality {margin-left:auto}
- .archive-indicator{display:inline-block;font-size:11px}
 }
 
 /* V1 · compact industry boards. Percent columns always describe their own basis. */
@@ -415,3 +410,161 @@ body.partial #day {color:var(--gold);width:139px}
 :is(.member, .listrow)[aria-selected=true]:hover { background: var(--selected); }
 .listhead, .memberhead { background: var(--summary); }
 #makeCase:not(:disabled):hover, .actions .primary:not(:disabled):hover { background: #7dd3fc; color: var(--header); }
+
+/* Replace the ordinal column in grouped mode. Keep one quote per row. */
+#groupL1 { height:23px; flex:none; padding:0 5px; font-size:11px; white-space:nowrap; }
+#groupL1[aria-pressed=true] { color:var(--cyan); border-color:#4186af; }
+#sectorList.grouped :is(.listhead,.listrow) {
+  grid-template-columns:48px minmax(62px,1.48fr) repeat(4,minmax(40px,1fr));
+}
+#sectorList.grouped.with-strip :is(.listhead,.listrow) {
+  grid-template-columns:48px minmax(58px,1.48fr) repeat(4,minmax(37px,1fr)) 38px;
+}
+#sectorList.grouped :is(.listhead,.listrow) > :first-child { text-align:left; padding:0; color:#9bb2c6; }
+#sectorList.grouped .listhead > :first-child, #sectorList.grouped .parent-start > :first-child { color:var(--cyan); }
+#sectorList.grouped .parent-start { border-top:1px solid #35485b; }
+@media(max-width:1190px) {
+  #filters { gap:3px; padding-inline:4px; }
+  #filters select { max-width:112px; }
+  #filters kbd { display:none; }
+  #sectorList.grouped.with-strip :is(.listhead,.listrow) {
+    grid-template-columns:44px minmax(51px,1.48fr) repeat(4,minmax(35px,1fr)) 32px;
+  }
+  #sectorList.grouped .listrow > :first-child { font-size:10.5px; }
+}
+
+/* A level changes the underlying industry series. Grouping only sorts L2 rows. */
+#industryPanel .pane-heading {gap:5px;white-space:nowrap}
+#industryLevel button {height:21px;padding:0 6px;color:var(--dim)}
+#industryLevel [aria-pressed=true] {color:#c4eaff;background:#183e5b;box-shadow:inset 0 -2px #44adf7}
+#industryLevel button:disabled[aria-pressed=true] {opacity:1}
+#sectorKind {color:var(--cyan)}
+#sectorList [data-pattern] {padding-inline:6px;border-radius:2px}
+#sectorList [data-pattern].rate {padding-inline:1px;font-size:11px;letter-spacing:-.35px}
+#sectorList [data-pattern]:hover {text-decoration:underline;color:#c5eeff}
+#sectorList [data-pattern].hot {color:var(--gold)}
+#sectorList [data-pattern].zero, #sectorList .missing {color:var(--muted)}
+#sectorList [data-pattern].active-pattern {box-shadow:inset 0 0 0 1px #3e90b9;background:#12374f;color:white}
+@media(max-width:1390px) {
+  #industryPanel .pane-heading {gap:4px;padding-inline:5px}
+  #industryPanel .pane-heading button {padding-inline:4px;font-size:11px}
+}
+@media(max-width:1230px) {
+  #industryPanel .pane-heading h2 {display:none}
+  #industryPanel .pane-heading {gap:3px}
+}
+
+/* Quote board. Reserve the same row height for every industry and stock view. */
+#industryPanel, #memberPanel {container-type:inline-size}
+#industryPanel {container-name:industries}
+#memberPanel {container-name:stocks}
+#sectorList {--index:22px;--name:68px}
+#sectorList.grouped {--index:47px;--name:56px}
+#sectorList :is(.listhead,.listrow) {column-gap:2px}
+#sectorList .listhead button {letter-spacing:-.25px}
+#sectorList .listhead button.sorted {letter-spacing:-.5px}
+#sectorList[data-tab=sector] :is(.listhead,.listrow) {
+  grid-template-columns:var(--index) minmax(var(--name),1.48fr) repeat(4,minmax(0,1fr))}
+#sectorList[data-tab=b1] :is(.listhead,.listrow) {
+  grid-template-columns:var(--index) minmax(var(--name),1.8fr) 1fr var(--b1,1fr) var(--b2,1fr) var(--needle,1fr) var(--brick,1fr)}
+#sectorList[data-rate=b1] {--b1:minmax(48px,1.1fr)}
+#sectorList[data-rate=b2] {--b2:minmax(48px,1.1fr)}
+#sectorList[data-rate=needle] {--needle:minmax(48px,1.1fr)}
+#sectorList[data-rate=brick] {--brick:minmax(48px,1.1fr)}
+#sectorList[data-tab=width] :is(.listhead,.listrow) {
+  grid-template-columns:var(--index) minmax(var(--name),1.35fr) 1fr 1fr 1.25fr 1fr}
+#sectorList[data-tab=flow].with-strip :is(.listhead,.listrow) {
+  grid-template-columns:var(--index) minmax(var(--name),1.3fr) 1.06fr 1fr 1fr 1fr 38px}
+#sectorList[data-tab=trend] :is(.listhead,.listrow) {
+  grid-template-columns:var(--index) minmax(var(--name),1.4fr) 1fr .9fr .85fr .9fr 1.12fr}
+#trendPeriod {display:none;flex:none;height:23px;font-size:11px;padding:0 4px;color:var(--cyan)}
+#sectorList .spark {display:flex;align-items:center;height:18px;color:var(--cyan);cursor:crosshair}
+.spark svg,.trend-preview svg {width:100%;height:100%;fill:currentColor;color:var(--cyan);pointer-events:none}
+.trend-preview {position:fixed;pointer-events:none;z-index:35;width:min(342px,97vw);padding:10px 12px;
+  color:var(--text);background:#0d1926;border:1px solid #36546b;box-shadow:0 6px 20px #0009;font-size:12px}
+.trend-preview small {float:right;color:var(--muted)}
+.trend-preview svg {height:58px;display:block;margin:8px 0;border-block:1px solid var(--rule)}
+.trend-preview div {display:grid;grid-template-rows:repeat(10,1fr);grid-auto-flow:column;column-gap:12px}
+.trend-preview div span {display:flex;justify-content:space-between;gap:3px;font:11px/18px var(--num)}
+.trend-preview i {font-style:normal}
+.trend-preview strong {color:var(--cyan)}
+.trend-preview time {color:var(--dim)}
+#members :is(.memberhead,.member) {gap:2px;grid-template-columns:35px minmax(0,2.95fr) repeat(4,minmax(37px,1fr))}
+#members .memberhead [data-stock-sort=name] {padding-left:4px}
+#members .memberhead [data-stock-sort=industryRank] {font-size:10px;letter-spacing:-.4px;padding-right:0}
+#members .memberhead [data-stock-sort=industryRank].sorted {font-size:9px;color:var(--cyan)}
+#members.show-metric :is(.memberhead,.member) {
+  padding-inline:3px;column-gap:1px;
+  grid-template-columns:34px minmax(0,2.95fr) repeat(4,minmax(37px,1fr)) minmax(48px,1.15fr)}
+#members.show-metric .member > :last-child {font-size:11px;letter-spacing:-.5px}
+#members.show-metric .memberhead button {font-size:10px;letter-spacing:-.3px}
+#members.show-metric .member > :nth-child(2) {gap:2px}
+#members.show-metric .member-tags {gap:1px}
+#members.show-metric .member-tags b {padding-inline:1px}
+#members .empty {white-space:normal;line-height:1.8}
+#members .member > :nth-child(2) {display:flex;align-items:center;gap:4px}
+#members .member-tags {display:inline-flex;align-items:center;gap:2px;font-size:10px;cursor:help}
+.member-tags b {font-weight:500;letter-spacing:-.3px;padding:1px 2px;border-radius:2px}
+.member-tags .pattern {color:var(--gold);background:#392e19}
+.member-tags .state {color:var(--cyan);background:#133345}
+/* A long name or four simultaneous labels can use two lines inside one quote row. */
+#members :is(.member-tags.dense, .wide .member-tags:has(b:nth-child(3)), .member-tags:has(b:nth-child(4))) {
+  display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,10px);gap:0 1px;
+  b {line-height:10px;padding:0;font-size:9.5px}
+}
+#memberPanel .breadth-strip {display:flex;align-items:center;justify-content:space-between;gap:4px;height:21px;padding:1px 6px}
+#breadth {overflow:hidden;text-overflow:ellipsis;min-width:0}
+#capLabel {display:flex;align-items:center;font-size:11px;cursor:pointer;color:var(--dim);flex:none;letter-spacing:-.2px}
+#capLabel:has(:checked) {color:var(--cyan)}
+#capOnly {appearance:auto;width:12px;height:12px;accent-color:var(--cyan);margin:0 3px 0 0;padding:0}
+@container industries (max-width: 360px) {
+  #sectorList[data-tab=trend] :is(.listhead,.listrow) {
+    grid-template-columns:var(--index) minmax(var(--name),1.3fr) 1fr .95fr 1fr 1.18fr}
+  #sectorList[data-tab=trend][data-window=trend5] :is([data-sector-sort=trend20],[data-reading=trend20]),
+  #sectorList[data-tab=trend][data-window=trend20] :is([data-sector-sort=trend5],[data-reading=trend5]) {display:none}
+  #trendPeriod:not([hidden]) {display:block}
+  #industryPanel:has(#trendPeriod:not([hidden])) #sort {max-width:92px}
+  #filters kbd {display:none}
+  #sectorList .listhead button, #sectorList .listhead > span {font-size:10.5px;letter-spacing:-.3px}
+  #sectorList[data-tab=flow].with-strip :is(.listhead,.listrow) {grid-template-columns:var(--index) minmax(var(--name),1.3fr) repeat(4,1fr) 32px}
+  #sectorList.grouped {--index:42px;--name:49px}
+  #sectorList {--index:20px;--name:54px}
+  #sectorList :is(.listhead,.listrow) {column-gap:1px;padding-inline:3px}
+  #sectorList .listrow .wide {font-size:10.5px;letter-spacing:-.4px}
+}
+@container stocks (max-width: 390px) {
+  #members.show-metric .member > :nth-child(n+3) {font-size:11px;letter-spacing:-.5px}
+  #members.show-metric .member > :nth-child(2) {font-size:11.5px}
+}
+@container stocks (max-width: 355px) {
+  #breadth {font-size:10.5px;letter-spacing:-.25px}
+  #members.show-metric .member > :nth-child(2):has(.member-tags) {font-size:10.5px;letter-spacing:-.45px;gap:1px}
+  #members.show-metric .member-tags:has(b:nth-child(2)) {
+    display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,10px);gap:0 1px;
+    b {line-height:10px;padding:0;font-size:9.5px}
+  }
+}
+@container stocks (max-width: 345px) {
+  #members.show-metric :is(.memberhead,.member) {
+    grid-template-columns:32px minmax(0,2.95fr) repeat(4,minmax(33px,1fr)) minmax(44px,1.15fr)}
+  #members.show-metric .member > :nth-child(n+3) {font-size:10.5px;letter-spacing:-.6px}
+  #capLabel span {display:none}
+  #members :is(.memberhead,.member) {gap:1px;padding-inline:3px;grid-template-columns:32px minmax(0,2.95fr) repeat(4,minmax(33px,1fr))}
+  #members .memberhead button {font-size:10px;letter-spacing:-.3px}
+  #members .member > :first-child {font-size:10px;padding-right:1px}
+  #members .member > :nth-child(2) {gap:2px}
+  #members .member > .wide:has(.member-tags) {font-size:10px;letter-spacing:-.6px}
+  #members .member-tags {font-size:9.5px;gap:1px}
+  .member-tags b {padding-inline:1px}
+}
+
+#sectorList .short-head {display:none}
+#sectorList .spark {padding-left:3px}
+@container industries (max-width:340px) {
+  #sectorList .short-head {display:inline}
+  #sectorList .long-head {display:none}
+  #sectorList[data-tab=flow].with-strip :is(.listhead,.listrow) {grid-template-columns:var(--index) minmax(var(--name),1.3fr) 1fr 1fr 1fr 1.15fr 31px}
+  #sectorList .listrow > span:not(:nth-child(2)) {font-size:10.5px;letter-spacing:-.35px}
+  #sectorList .listhead > button {font-size:10px}
+  #listFoot,#flowRead {font-size:10.5px}
+}

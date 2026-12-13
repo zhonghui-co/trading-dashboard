@@ -332,7 +332,7 @@ function frozenInterval(reading) {
     segment.marketLegs?.[i],segment.sectorLegs?.[i],segment.stockLegs?.[i],segment.benchmarkLegs?.[i]
   ])).join(""):"";
   return rec("终端区间",[segment.start,segment.pivot,segment.end].filter(Boolean).join(" → ")+" · "+mode)+
-    rec("区间挖掘",conditions.join(" · "))+
+    rec("区间挖掘",conditions.join(" · ")+(segment.universe==="exST"?" · 排除 ST、*ST":" · 旧卡原名单可能含 ST、*ST"))+
     (segment.eligible?rec("原始候选",segment.matched+" / "+segment.eligible+" 只 · 按"+sortLabels[segment.sort]+"排序"):"")+
     rowMarkup("行业内名次",e(reading.sector)+" · "+e(rank)+" · "+extra)+
     rowMarkup("分段对照",'<div class="scroll"><table class="segment-evidence"><thead><tr><th>区间</th>'+
@@ -376,10 +376,13 @@ function renderCases() {
   const replay=reading?new URLSearchParams({day:evidence.day,feed:reading.feed||"v6",book:state.book,code:card.code,sector:reading.sectorId,
     start:reading.start,end:reading.end,mode:reading.mode,pin:reading.pin||"",cursor:reading.cursor||"",
     viewEnd:reading.viewEnd||evidence.day,span:reading.span||45,mainLine:reading.mainLine||"zx",indicator:reading.indicator||"volume",release:reading.archiveVersion||evidence.version||""}):null;
+  if (reading?.level === "L1") replay.set("level","L1");
+  if (reading?.signals === false) replay.set("signals","0");
   if (reading?.segment) {
     const {pivot,band,flags,cross}=reading.segment;
     if (pivot) replay.set("segPivot",pivot);
     replay.set("segBand",band||"all");
+    if(!reading.segment.universe || reading.segment.universe==="legacy") replay.set("segUniverse","legacy");
     replay.set("segFlags",(flags||[]).join(","));
     replay.set("segScope",cross?"all":"sector");
     if(reading.segment.sort) replay.set("segSort",reading.segment.sort);
@@ -436,7 +439,8 @@ function caseAction(c) {
   const action=(key,label,primary=false)=>'<button data-action="'+key+'" class="'+(primary?"":"quiet")+'">'+label+'</button>';
   if(kind==="cancel" && ["planned","watching"].includes(c.status)) return '<div class="actions">'+action("","返回交易卡")+'</div>'+form("cancel","放弃本次机会",'<div class="fields">'+area("放弃原因","reason","触发条件未满足，还是原假设已经失效？")+'</div>',"记录放弃");
   if(c.status==="watching") {
-    const options=[...new Set([...(c.evidence.stock?.signals || []),"自主观察","B1","B2","B3","首砖","单针"])];
+    const signals=(c.evidence.stock?.signals || []).filter(name=>!/^B3(?![A-Z0-9])/i.test(name));
+    const options=[...new Set([...signals,"自主观察","B1","B2","首砖","单针"])];
     return form("plan","制定跟随预案",'<div class="fields"><label>使用的定式<select name="setup">'+options.map(v=>'<option>'+e(v)+'</option>').join("")+'</select></label>'+
       numberField("单笔风险预算（元）","budget","0.01")+numberField("计划入场价（元）","entry","0.0001")+numberField("认错价（元）","stop","0.0001")+
       area("触发条件","trigger","观察什么价量证据后才允许执行？")+area("部分兑现条件","harvest","什么时候放飞多少？",false)+area("退出条件","exit","什么情况要认错或离场？",false)+'</div><p id="risk-preview" class="calc"></p>',"冻结预案")+

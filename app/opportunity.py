@@ -9,7 +9,9 @@ from workbench.engine import history_access, pi_window, review, stock_names, sto
 from workbench.engine.security_codes import lookup
 from workbench.service import current
 
-SOURCE = "本机 TuShare 归档 · 量能 EMA10 / 活筹 EMA30 · 申万二级"
+LEVEL_NAMES = {"L1": "申万一级", "L2": "申万二级"}
+SOURCES = {key: "本机 TuShare 归档 · 量能 EMA10 / 活筹 EMA30 · " + label for key, label in LEVEL_NAMES.items()}
+SOURCE = SOURCES["L2"]
 SIGNALS = {"B1": 2, "B2": 64, "首砖": 8, "单针": 16, "DD": 128}
 ENTRY = set(SIGNALS) - {"DD"}
 
@@ -99,17 +101,17 @@ def _share(numerator, denominator):
     return round(100 * numerator / denominator, 4) if denominator else None
 
 
-def _past_breadth(db, day):
+def _past_breadth(db, day, level):
     if not day:
         return {}
     sql = """SELECT m.sector, sum(CASE WHEN b.c>b.prev THEN 1 ELSE 0 END), count(*)
              FROM (SELECT DISTINCT m.code,m.sector FROM member m JOIN sector s ON s.id=m.sector
-                   WHERE s.level='L2' AND m.begin<=? AND m.end>?) m
+                   WHERE s.level=? AND m.begin<=? AND m.end>?) m
              JOIN bar b ON b.code=m.code AND b.day=?
              LEFT JOIN prices.instrument i ON i.code=m.code
              WHERE coalesce(i.listed,'')<? AND coalesce(nullif(i.delisted,''),'99999999')>?
                AND b.c>0 AND b.prev>0 GROUP BY m.sector"""
-    return {sector: _share(up, valid) for sector, up, valid in db.execute(sql, (day,)*5)}
+    return {sector: _share(up, valid) for sector, up, valid in db.execute(sql, (level, day, day, day, day, day))}
 
 
 def _price_return(close, factor, archived, base):
@@ -140,7 +142,7 @@ def _count(counter, close, previous, flow):
 
 
 @lru_cache(maxsize=8)
-def _snapshot(version, day):
+def _snapshot(version, day, level="L2"):
     with review.reader() as db:
         db.execute("BEGIN")
         timeline = db.execute("SELECT day,a,b FROM series WHERE id='ALL' AND day BETWEEN ? AND ? ORDER BY day",
@@ -159,8 +161,8 @@ def _snapshot(version, day):
         sectors = {}
         sector_days = defaultdict(dict)
         sql = """SELECT s.id,s.name,t.day,t.a,t.b FROM sector s LEFT JOIN series t
-                 ON t.id=s.id AND t.day BETWEEN ? AND ? WHERE s.level='L2'"""
-        for sid, name, d, a, b in db.execute(sql, (dates[0], day)):
+                 ON t.id=s.id AND t.day BETWEEN ? AND ? WHERE s.level=?"""
+        for sid, name, d, a, b in db.execute(sql, (dates[0], day, level)):
             sector_days[(sid, name)][d] = (a, b)
         for (sid, name), series in sector_days.items():
             aligned = [series.get(d, (None, None)) for d in dates]
@@ -170,7 +172,7 @@ def _snapshot(version, day):
             sectors[sid] = dict(id=sid, name=name, active=active, activeChange=_change(active, previous_a)[0],
                                 activePct=a_stats["pct1"], chipsChange=_change(chip, previous_b)[0],
                                 volume=a_stats, chips=b_stats, **_counter())
-        earlier_breadth = _past_breadth(db, base5)
+        earlier_breadth = _past_breadth(db, base5, level)
         initial = {}
         if base5:
             initial = {code: (close, factor, archive) for code, close, factor, archive in
@@ -178,7 +180,7 @@ def _snapshot(version, day):
         positive_flows = defaultdict(list)
         membership = defaultdict(set)
         for code, sid in db.execute("""SELECT m.code,m.sector FROM member m JOIN sector s ON s.id=m.sector
-                                       WHERE s.level='L2' AND m.begin<=? AND m.end>?""", (day, day)):
+                                       WHERE s.level=? AND m.begin<=? AND m.end>?""", (level, day, day)):
             membership[code].add(sid)
         # Listing dates and historical names determine the eligible pool as of this close.
         name_history = store.meta(db, "security_names", {})
@@ -242,7 +244,7 @@ def _snapshot(version, day):
             sector["top3InflowShare"] = _share(sum(x["flow"] for x in positive[:3]), sum(x["flow"] for x in positive))
         directions = sorted((s for s in sectors.values() if s["members"] or s["active"] is not None),
                             key=lambda s: (s["activeChange"] is None, -(s["activeChange"] or 0), s["id"]))
-        return {"day": _iso(day), "available": True, "source": SOURCE, "version": version,
+        return {"day": _iso(day), "available": True, "source": SOURCES[level], "version": version,
                 "origin": origin[0] if origin else None, "market": market, "sectors": directions, "message": ""}, stocks
 
 
@@ -250,13 +252,13 @@ def board(day):
     version, key = _context(day)
     if not version:
         return dict(day=day, available=False, source=SOURCE, market=None, sectors=[], message="所选日期没有已发布的交易日行情。")
-    return _snapshot(version, key)[0]
+    return _snapshot(version, key, "L2")[0]
 
 
 def universe(day):
     """Complete eligible stock rows in this close, for cross-industry research."""
     version, key = _context(day)
-    return tuple(_snapshot(version, key)[1].values()) if version else ()
+    return tuple(_snapshot(version, key, "L2")[1].values()) if version else ()
 
 
 def candidates(day, sector="", query="", signal="", limit=60, sort="code"):
@@ -272,7 +274,7 @@ def candidates(day, sector="", query="", signal="", limit=60, sort="code"):
     version, key = _context(day)
     if not version:
         return dict(day=day, available=False, rows=[], total=0, source=SOURCE)
-    stocks = _snapshot(version, key)[1].values()
+    stocks = _snapshot(version, key, "L2")[1].values()
     needle = query.strip().upper()
     lookup_code = lookup(needle) if needle else None
     result = []
@@ -295,11 +297,13 @@ def candidates(day, sector="", query="", signal="", limit=60, sort="code"):
     return dict(day=day, available=True, source=SOURCE, total=len(result), rows=result[:limit])
 
 
-def _stock(day, code):
+def _stock(day, code, level="L2"):
+    if level not in ("L1", "L2"):
+        raise ValueError("行业层级须为申万一级或二级。")
     version, key = _context(day)
     if not version:
         raise ValueError("所选日期没有已发布的交易日行情。")
-    context, stocks = _snapshot(version, key)
+    context, stocks = _snapshot(version, key, level)
     if not isinstance(code, str):
         raise ValueError("证券代码无效。")
     row = stocks.get(lookup(code.upper()))
@@ -338,7 +342,7 @@ def _activity_values(records, days):
 
 
 @lru_cache(maxsize=64)
-def _stock_activity(version, day, code, sector):
+def _stock_activity(version, day, code, sector, level="L2"):
     with review.reader() as db:
         db.execute("BEGIN")
         floor = pi_window.floor() or ""
@@ -353,7 +357,7 @@ def _stock_activity(version, day, code, sector):
                                 ON t.code=b.code AND t.day=b.day
                                 WHERE b.code=? AND b.day<=? ORDER BY b.day""", (code, day))
         active = _activity_values(records, days)
-    result = {"benchmark":"所选日所属申万二级行业", "sectorId":sector}
+    result = {"benchmark": "所选日所属" + LEVEL_NAMES[level] + "行业", "sectorId": sector}
     for i, key in enumerate(("volume","chips")):
         reference = [refs.get(d, (None, None))[i] for d in days]
         result[key] = _window([row[i] for row in active], reference)
@@ -362,8 +366,8 @@ def _stock_activity(version, day, code, sector):
     return result
 
 
-def detail(day, code):
-    context, stock = _stock(day, code)
+def detail(day, code, *, level="L2"):
+    context, stock = _stock(day, code, level)
     with closing(history_access.read_db()) as db:
         db.execute("BEGIN")
         chart = history_access.prices(db, stock["code"], _compact(day), limit=60)
@@ -371,19 +375,20 @@ def detail(day, code):
     for bar in chart["rows"]:
         bars.append({**{field: bar[field] for field in ("o", "h", "l", "c", "vol", "white", "yellow", "j")},
                      "day": _iso(bar["day"])})
-    activity = _stock_activity(context["version"], _compact(day), stock["code"], stock["sectorId"])
+    activity = _stock_activity(context["version"], _compact(day), stock["code"], stock["sectorId"], level)
     if current() != context["version"]:
         raise ValueError("行情发布版本已切换，请重新读取该交易日。")
-    return dict(day=day, stock=stock, bars=bars, activity=activity, version=context["version"], source=SOURCE,
+    return dict(day=day, stock=stock, bars=bars, activity=activity, version=context["version"], source=context["source"],
                 priceBasis="前复权 · 截至所选日期，成交量单位为手")
 
 
-def freeze(day, code):
-    context, stock = _stock(day, code)
+def freeze(day, code, *, level="L2"):
+    context, stock = _stock(day, code, level)
     sector = next((s for s in context["sectors"] if s["id"] == stock["sectorId"]), None)
-    chart = detail(day, code)
+    chart = detail(day, code, level=level)
     if context["version"] != chart["version"]:
         raise ValueError("冻结时行情版本已变化，请重新打开个股证据。")
     bar = chart["bars"][-1] if chart["bars"] and chart["bars"][-1]["day"] == day else None
-    return dict(day=day, source=SOURCE, version=context["version"], market=context["market"], sector=sector,
+    return dict(day=day, level=level, source=context["source"], version=context["version"],
+                market=context["market"], sector=sector,
                 stock={**stock, "bar": bar, "activity": chart["activity"]}, priceBasis=chart["priceBasis"])

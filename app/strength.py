@@ -42,8 +42,13 @@ def _difference(a, b):
     return round(a-b, 6) if number(a) and number(b) else None
 
 
-def compare(snap, window, mode, pivot=None):
+def compare(snap, window, mode, pivot=None, *, universe="exST"):
     """A valid price on both endpoints is required. Keep pre-filter sector ranks including ties."""
+    if universe not in ("exST", "legacy"):
+        raise ValueError("区间候选范围无效。")
+    level = snap.get("level", "L2")
+    if level != window.get("level", "L2"):
+        raise ValueError("行业和区间的层级不一致，请重新比较。")
     start, end, dates = window["start"], window["end"], snap["days"]
     if (mode not in ("volume","chips") or start not in dates or end not in dates or not start < end <= snap["day"]
             or window["day"] != snap["day"] or snap["version"] != window["version"] or snap["partial"]):
@@ -58,16 +63,16 @@ def compare(snap, window, mode, pivot=None):
             raise ValueError("分界日须是统计区间内的中间交易日。")
         p = dates.index(pivot)
         for i, j in ((a, p), (p, b)):
-            daily = terminal_data.interval(snap["day"], dates[i], dates[j], feed=snap["feed"])
+            daily = terminal_data.interval(snap["day"], dates[i], dates[j], feed=snap["feed"], level=level)
             if daily["version"] != snap["version"]:
                 raise ValueError("行情版本已变更，请重新比较。")
             current = movement(snap["market"][mode], i, j)
             if current is None:
                 raise ValueError("分界日的全 A 活跃市值不完整。")
             parts.append((i, j, current, daily))
-    result = dict(day=snap["day"], version=snap["version"], feed=snap["feed"], mode=mode, start=start,
+    result = dict(day=snap["day"], version=snap["version"], feed=snap["feed"], level=level, mode=mode, start=start,
                   end=end, pivot=pivot or None, market=market, legs=[m for _, _, m, _ in parts],
-                  sectors=[], missingSectors=0, unclassified=0, missingPrice=0)
+                  sectors=[], missingSectors=0, unclassified=0, missingPrice=0, universe=universe, riskExcluded=0)
     for sector in snap["sectors"]:
         sid = sector["id"]
         if sid == UNCLASSIFIED:
@@ -97,6 +102,10 @@ def compare(snap, window, mode, pivot=None):
             if previous != value:
                 rank = index
                 previous = value
+            # Preserve all comparable constituents in the benchmark and original rank.
+            if universe == "exST" and stock.get("riskName"):
+                result["riskExcluded"] += 1
+                continue
             returns = [d["stocks"].get(code) for _, _, _, d in parts]
             white, yellow = stock.get("white"), stock.get("yellow")
             ahead = _difference(value, reference)
@@ -110,16 +119,20 @@ def compare(snap, window, mode, pivot=None):
     return result
 
 
-def scan(day, start, end, mode, feed, pivot):
-    snap = terminal_data.snapshot(day, length=250, feed=feed)
-    window = terminal_data.interval(day, start, end, feed=feed)
-    return compare(snap, window, mode, pivot)
+def scan(day, start, end, mode, feed, pivot, *, universe="exST", level="L2"):
+    snap = terminal_data.snapshot(day, feed=feed, level=level, comparison=(start, end, pivot or None))
+    window = terminal_data.interval(day, start, end, feed=feed, level=level)
+    return compare(snap, window, mode, pivot, universe=universe)
 
 
 def freeze(snap, window, mode, sid, code, settings):
     """Recompute evidence from the selected version, never accept client returns or classifications."""
     if not isinstance(settings, dict):
         raise ValueError("区间挖掘条件格式不符。")
+    if settings.get("universe", "exST") != "exST":
+        raise ValueError("旧卡名单只供回放，请重新挖掘后建卡。")
+    if settings.get("level", snap.get("level", "L2")) != snap.get("level", "L2"):
+        raise ValueError("区间挖掘的行业层级已经改变，请重新选择。")
     band = settings.get("band", "all")
     flags = settings.get("flags", [])
     pivot = settings.get("pivot")
@@ -141,9 +154,9 @@ def freeze(snap, window, mode, sid, code, settings):
     groups = [row for row in view["sectors"] if band in ("all", row["band"])] if cross else [sector]
     eligible = [item for row in groups for item in row["stocks"]]
     matched = sum(set(flags).issubset(item["flags"]) for item in eligible)
-    return dict(start=view["start"], end=view["end"], pivot=view["pivot"], mode=mode,
+    return dict(start=view["start"], end=view["end"], pivot=view["pivot"], mode=mode, level=view["level"],
                 label=sector["label"], market=view["market"], sector=sector["gain"],
                 benchmark=sector["benchmark"], stock=stock["stock"], rank=stock["rank"],
                 conditions=conditions, band=band, flags=flags, cross=cross, sort=sort, matched=matched,
-                eligible=len(eligible), sectorLegs=sector["legs"],
+                eligible=len(eligible), universe=view["universe"], sectorLegs=sector["legs"],
                 marketLegs=view["legs"], stockLegs=stock["legs"], benchmarkLegs=sector["prices"])

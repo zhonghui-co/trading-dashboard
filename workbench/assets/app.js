@@ -1389,7 +1389,6 @@ function selectCompareStock(code) {
 const stockSignalRows = [
   ["B1 低 J", "var(--blue)"],
   ["B2 初筛", "var(--violet)"],
-  ["B3 候选", "var(--gold)"],
   ["单针", "var(--cyan)"],
   ["红砖", "var(--up)"],
   ["首红", "var(--orange)"],
@@ -1470,15 +1469,9 @@ function stockSignals(q, prev) {
   if (!q) return stockSignalRows.map(() => null);
   const flag = (key, ready) => (ready && D.number(q.flags) ? !!(q.flags & D.bits[key]) : null);
   const trendReady = D.number(q.j) && D.number(q.y);
-  const positiveBody = (bar) => bar.c / bar.o - 1;
-  const b3 =
-    q.o > 0 && q.c > 0 && prev?.o > 0 && prev.c > 0 && D.number(prev.flags) && D.number(prev.y)
-      ? !!(prev.flags & D.bits.b2) && positiveBody(q) > 0 && positiveBody(q) < positiveBody(prev)
-      : null;
   return [
     flag("course", trendReady),
     flag("b2", trendReady),
-    b3,
     flag("displayneedle", D.number(q.short) && D.number(q.long)),
     D.number(q.brick) && D.number(prev?.brick) ? q.brick > prev.brick : null,
     flag("brick", D.number(q.brick) && D.number(q.y)),
@@ -1590,19 +1583,6 @@ function stockPanelChart(state, code, archive, adjustedHistory, base) {
     i < 0 ? null : i < offset ? archive?.get(dates[i]) : Market.quote(code, i - offset));
   const averages=memo.stockOverlay==="ma" ? stockAverages(get,dates,start,t,adjustedHistory,base) : null;
   const priceSource=base?.kind || "缺前复权基准";
-  const confirmedDays = new Set(
-    book()
-      .plans.filter(
-        (p) =>
-          p.code === code &&
-          p.method?.startsWith("B3") &&
-          p.ref &&
-          book().plans.some(
-            (b) => b.id === p.ref && b.code === code && b.day < p.day && b.method?.startsWith("B2"),
-          ),
-      )
-      .map((p) => p.day),
-  );
   const points = [];
   let prev = get(start - 1),
     lo = Infinity,
@@ -1617,7 +1597,7 @@ function stockPanelChart(state, code, archive, adjustedHistory, base) {
     // Published and historical quotes express both lines in that day's raw-price units.
     const compatible = q?.method === (priceSource === "因子前复权" ? 1 : 2);
     const scale = bar && compatible ? bar[3] / q.c : null;
-    const point = { q, bar, signals: stockSignals(q, state.gaps?.[i] ? null : prev), plan: confirmedDays.has(dates[i]) };
+    const point = { q, bar, signals: stockSignals(q, state.gaps?.[i] ? null : prev) };
     for (const { key } of overlayLines()) {
       const v = averages ? (averages.get(i)?.[key] ?? null) : (scale && q[key] > 0 ? q[key] * scale : null);
       point[key] = v;
@@ -1631,7 +1611,7 @@ function stockPanelChart(state, code, archive, adjustedHistory, base) {
   }
   const h = state.priceOnly ? state.height : Math.max(162, Math.min(700, $("stockDrawing").clientHeight || 230)),
     top = 8,
-    bottom = h - (state.priceOnly?19:88);
+    bottom = h - (state.priceOnly ? 19 : 16 + 12 * stockSignalRows.length);
   const pad = (hi - lo || hi * 0.03 || 1) * 0.06;
   const y = (v) => bottom - ((v - lo + pad) / (hi - lo + 2 * pad)) * (bottom - top);
   const x = (j) => left + (j + 0.5) * step;
@@ -1753,10 +1733,6 @@ function stockPanelChart(state, code, archive, adjustedHistory, base) {
           (value ? "" : 'stroke-dasharray="2 2" opacity=".65"') +
           "/>";
     }
-    if (k === 2)
-      points.forEach((p, j) => {
-        if (p.plan) svg += axis(x(j), yy + 3, "◆", "middle");
-      });
   });
   svg +=
     axis(left, h - 3, date(dates[start])) +
@@ -1808,7 +1784,7 @@ function formerIdentity(code,day) {
 function stockInspection(state, i) {
   const slot=reviewStockSlot(state,i), p = state.stockChart?.points[slot];
   if (!p) return date(state.model.dates[i]) + " · 无个股日线";
-  const { q, bar, signals, plan } = p;
+  const { q, bar, signals } = p;
   if (!q) return date(state.model.dates[i]) + " · 无个股日线";
   const signalText = stockSignalRows
     .map(([label], k) => label + " " + (signals[k] === null ? "—" : signals[k] ? "✓" : "×"))
@@ -1828,7 +1804,6 @@ function stockInspection(state, i) {
     "\n" + lineValues(p) +
     "\n" +
     signalText +
-    (plan ? "　◆ B3 预案" : "") +
     "\nJ " +
     fmt(q.j) +
     "　单针短/长 " +
@@ -1895,7 +1870,7 @@ async function renderStockPanel(state) {
       ? "早于 " + date(TCatalog.days[0]) + " 的个股日线需本机历史库 · "
       : "") +
     (chart.priceSource + (base ? " · 基准 " + date(base.day) : "") + " · ") +
-    '<span title="B1 为课程低 J；B2 为启动初筛；B3 候选为 B2 初筛阳线后的下一交易日再收阳且实体涨幅较小。单针为副图口径；红砖为砖值上升，首红为首块有效红砖公式。">亮块命中 · 细线未中 · 虚线缺数 · ◆ B3 预案</span>';
+    '<span title="B1 为课程低 J；B2 为启动初筛；单针为副图口径；红砖为砖值上升，首红为首块有效红砖公式。">亮块命中 · 细线未中 · 虚线缺数</span>';
   if (state.hoverIndex != null) state.showStockHover(state.hoverIndex);
 }
 let rotationPlotState,
@@ -3411,7 +3386,6 @@ async function stockDetail(code) {
 }
 const manual = [
   "SB1 · 再次试低",
-  "B3 · 中继确认",
   "DD · 跌破参照",
   "S1 · 加速后关键阴",
   "S2 · 反抽双头",
@@ -3484,14 +3458,11 @@ function planForm(code, relation = "") {
       const f = new FormData(e.target),
         method = f.get("method"),
         ref = f.get("ref");
-      if ((method.startsWith("SB1") || method.startsWith("B3")) && !ref)
-        throw Error("请关联前一次 B1 或 B2 预案。");
-      const prior = links.find((p) => p.id === ref);
-      if (
-        (method.startsWith("SB1") && !prior?.method.startsWith("B1")) ||
-        (method.startsWith("B3") && !prior?.method.startsWith("B2"))
-      )
-        throw Error("关联预案的定式不匹配。");
+      if (method.startsWith("SB1")) {
+        if (!ref) throw Error("请关联前一次 B1 预案。");
+        const prior = links.find((p) => p.id === ref);
+        if (!prior?.method.startsWith("B1")) throw Error("关联预案的定式不匹配。");
+      }
       const p = {
         id: safeid(),
         code,
@@ -3680,7 +3651,9 @@ function watchForm(code,fromDetail=false,inline=null){
     e.preventDefault();
     const values=new FormData(e.currentTarget);
     const since=String(values.get("since")||"").replaceAll("-","");
-    const reasons=values.getAll("reason"),note=String(values.get("note")||"").trim();
+    const reasons=values.getAll("reason").filter(v=>D.watchReasons.includes(v)),note=String(values.get("note")||"").trim();
+    // Retired reasons remain on existing records when editing notes.
+    reasons.push(...selected.filter(v=>!D.watchReasons.includes(v)));
     if(!D.calendarDay(since)||since>now){$("watchError").textContent="请填写有效的开始关注日期，最晚可选今天。";return;}
     if(!reasons.some(r=>r!=="其他") && !note){$("watchError").textContent="请选择具体关注原因，或在备注写下依据。";return;}
     if(!reasons.length)reasons.push("其他");
@@ -5048,7 +5021,7 @@ async function act(key, val) {
   if (key === "manualrules") {
     modal(
       "结构确认与卖点",
-      '<p class="note">SB1 关联前一次 B1，先写清上一张预案为何失效。B3 关联 B2 阳线，在回落中寻找承接和参照低点。两者都需要在看过截至当天的日线后手动确认。</p><p class="help">B2 可复核常规 N 型、平行重炮、灾后重建。退出分为守新仓低点、已有浮盈部分兑现、DD 与 S1／S2／S3。将判断和参照 K 写入原预案的收盘跟进。B1 通常观察约三个交易日；B2 从买入算第一天，下一日复核延续。</p>' +
+      '<p class="note">SB1 关联前一次 B1，先写清上一张预案为何失效。看过截至当天的日线后手动确认。</p><p class="help">B2 可复核常规 N 型、平行重炮、灾后重建。退出分为守新仓低点、已有浮盈部分兑现、DD 与 S1／S2／S3。将判断和参照 K 写入原预案的收盘跟进。B1 通常观察约三个交易日；B2 从买入算第一天，下一日复核延续。</p>' +
         btn("course", "阅读图例与失败案例"),
     );
     return;

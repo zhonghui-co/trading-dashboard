@@ -39,6 +39,14 @@
   font-size: 12px;
 }
 #openLocator kbd { margin-left: auto; }
+@media (min-width: 1000px) {
+  .top #openLocator { min-width: 0; flex-shrink: 1; overflow: hidden; }
+  #openLocator > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 1321px) and (max-width: 1439px) {
+  .top .routes > * { padding-inline: 7px; }
+  .top { gap: 8px; }
+}
 #openLocator .search-icon { margin-left: 0; }
 #openLocator:hover { border-color: var(--cyan); }
 .top .stage {
@@ -59,23 +67,61 @@
 .top .stage.ready { color: #91dfff; border-color: #36688a; background: #193449; }
 .stage.ready span { color: #b8d8f5; }
 .top .stage:not(:disabled):hover { filter: brightness(1.2); }
-#help, #tools, #moduleHelp, #moduleTools, #dateJump {
+#help, #tools, #moduleHelp, #moduleTools {
   background: none;
   border: none;
   color: var(--text);
   padding: 2px 3px;
   font-size: 12px;
 }
-#dateJump { margin-right: 0; color: var(--dim); }
-.top :is(#tools,#help,#moduleTools,#moduleHelp,#dateJump):hover { color: #fff; background: #20364a; }
-#day { font-size: 12.5px; color: #f2f7ff; font-weight: 600; }
+.top :is(#tools,#help,#moduleTools,#moduleHelp):hover { color: #fff; background: #20364a; }
+/* Dates in the header pan the chart. Changing the replay day is explicit. */
+.day-picker { position: relative; }
+.day-picker::after {
+  content: "▾"; position: absolute; right: 7px; top: 3px; pointer-events: none; color: var(--dim);
+}
+#locateDay {
+  cursor: pointer; width: 108px; height: 24px; padding: 0 16px 0 4px;
+  font: 600 12.5px var(--num); color: var(--white);
+}
+#locateDay:hover { border-color: var(--cyan); }
+body.partial #locateDay { color: var(--gold); }
+#dateDialog {
+  position: fixed; inset: 46px 10px auto auto; margin: 0; width: 338px;
+  max-width: calc(100vw - 20px); max-height: calc(100dvh - 55px);
+  background: var(--surface); font-size: 12px;
+}
+#dateDialog::backdrop { background: #060b1440; }
+#dateForm { display: grid; grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 6px; }
+#dateForm .actions { gap: 5px; white-space: nowrap; }
+#dateForm .actions > * { height: 27px; }
+#jump { flex: 1; font: 13px var(--num); }
+#jump::placeholder { font-size: 11px; }
+#jumpMessage:empty, #dateQuality:empty { display: none; }
+.month-nav { display: grid; grid-template-columns: 30px 30px 1fr 30px 30px; align-items: center; gap: 4px; text-align: center; }
+.month-nav button { font: 18px/1 var(--num); }
+#dateMonth { font-size: 13px; }
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.weekdays { color: var(--dim); background: var(--summary); line-height: 22px; }
+#dateDays { gap: 1px; }
+#dateDays button { padding: 0; border: none; height: 27px; font: 13px var(--num); background: var(--stripe); }
+#dateDays button:disabled { color: var(--muted); background: none; }
+#dateDays button[aria-current] { color: var(--header); background: var(--cyan); font-weight: 700; }
+#dateDays button:enabled:hover { background: var(--selected); color: var(--white); }
+#dateDays .aggregate { position: relative; }
+#dateDays .aggregate::after { content: ""; position: absolute; right: 4px; top: 4px; background: var(--gold); width: 4px; height: 4px; border-radius: 50%; }
+#firstDate, #lastDate, #fullDate { flex: 1; }
+#lastDate, #dateAsOf { color: var(--cyan); }
+#dateLegend, #dateScope, #dateQuality { font-size: 11.5px; color: var(--dim); }
+#dateLegend span, #pendingDate { color: var(--gold); opacity: 1; }
+#dateAsOf { border-top: 1px solid var(--rule); padding-top: 6px; }
 .market-chart #marketTape { font-size: 11px; gap: 6px; flex: 0 1 auto; }
 #marketTape span:first-child { font-size: 0; }
 #marketTape span:first-child b { font: 600 12px var(--num); margin-left: 0; }
 @media (max-width: 1249px) { #marketTape span:last-child { display: none; } }
 .market-chart #marketGain { margin-left: auto; }
 .footer-tools { gap: 10px; }
-.footer-tools :is(select,button), #quality, #feed, #backList { height: 20px; font-size: 11px; padding: 0 6px; }
+.footer-tools :is(select,button), #quality, #backList { height: 20px; font-size: 11px; padding: 0 6px; }
 #archiveLabel { color: var(--gold); }
 #archiveLabel:empty { display: none; }
 #backList { color: var(--cyan); border: 1px solid #376a84; white-space: nowrap; }
@@ -194,7 +240,6 @@
   .top .routes > * { padding-inline: 5px; }
   #openLocator { width: 132px; font-size: 11px; }
   .top { gap: 5px; }
-  #dateJump { display: none; }
   .bottom { gap: 6px; }
   .footer-tools { gap: 5px; }
 }
@@ -226,7 +271,22 @@
   #returnMarket { margin-left: auto; }
 }
 #moduleContext { white-space: pre; }
-@media (min-width: 1000px) and (max-width: 1279px) {
+@media (min-width: 1000px) and (max-width: 1320px) {
   #moduleContext { font-size: 11px; white-space: nowrap; }
+  #moduleDialog .top .routes > * {padding-inline:3px;}
   #moduleDialog .top { gap: 5px; }
+}
+
+@media (min-width:1000px) and (max-width:1250px) {
+  .top .routes > * {padding-inline:4px}
+  .top #openLocator {max-width:135px}
+  #openLocator kbd {display:none}
+}
+@media (min-width:1000px) and (max-width:1070px) {
+  .top .routes > * {padding-inline:3px}
+  .top .stage {padding-inline:4px}
+}
+
+@media (min-width:1000px) and (max-width:1099px) {
+  #moduleDialog .brand {display:none}
 }

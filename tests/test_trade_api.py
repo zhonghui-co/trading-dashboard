@@ -23,6 +23,7 @@ class TradeRoutes(unittest.TestCase):
         class TestHandler(Handler):
             ledger_path = Path(tmp.name) / "trades.sqlite3"
             journal_path = Path(tmp.name) / "notes.sqlite3"
+            workspace_path = Path(tmp.name) / "workspace.sqlite3"
 
             def log_message(self, *_):
                 pass
@@ -153,6 +154,7 @@ class TradeRoutes(unittest.TestCase):
         view["pin"] = "2025-06-20"
         case = self.call("/trade/cases",payload=cmd,expected=201)
         frozen = case["evidence"]["terminal"]
+        self.assertEqual((case["evidence"]["level"], frozen["level"]), ("L2", "L2"))
         self.assertEqual((frozen["rank"], frozen["valid"]), (3,160))
         self.assertAlmostEqual(frozen["performance"],11.18,places=2)
         self.assertAlmostEqual(frozen["benchmark"],3.78,places=2)
@@ -160,6 +162,28 @@ class TradeRoutes(unittest.TestCase):
         self.assertEqual(self.call("/trade/active",query={"day":day})[0]["code"],code)
         self.assertEqual(self.call("/trade/active",query={"day":"2025-06-23"}),[])
         self.assertEqual(self.call("/trade/active",query={"day":day,"book":"personal"}),[])
+
+    def test_native_l1_card_freezes_one_industry_across_research_and_terminal(self):
+        if not current() or not store.DB.is_file() or not (store.STATE / "stocks.sqlite").is_file():
+            self.skipTest("需要导入市场与证券历史库。")
+        day, code, sid = "2025-06-24", "688230.SH", "801080.SI"
+        if day not in self.call("/trade/defaults")["days"]:
+            self.skipTest("缺少 2025-06-24 整日归档。")
+        cmd = self.observe(code, day)
+        view = dict(mode="volume", feed="native", level="L1", start="2025-06-20", end=day,
+                    sectorId="801081.SI", segment=dict(pivot="2025-06-23", level="L1"))
+        cmd["data"]["terminal"] = view
+        self.call("/trade/cases", payload=cmd, expected=400)
+        view["sectorId"] = sid
+        evidence = self.call("/trade/cases", payload=cmd, expected=201)["evidence"]
+        reading, stock = evidence["terminal"], evidence["stock"]
+        self.assertEqual(evidence["sector"]["id"], sid)
+        self.assertEqual((stock["sectorId"], stock["activity"]["sectorId"]), (sid, sid))
+        self.assertIn("申万一级", stock["activity"]["benchmark"])
+        self.assertEqual((reading["sectorId"], reading["sector"]), (sid, "电子"))
+        for obj in (evidence, reading, reading["segment"]):
+            self.assertEqual(obj["level"], "L1")
+        self.assertEqual(self.ledger(day)["cases"][0]["evidence"], evidence)
 
     def test_published_archive_from_discovery_to_attribution(self):
         code = "600000.SH"

@@ -12,6 +12,8 @@ changes_completed: 0
 
 年份包与资金榜按摘要命名。重新导入保留旧发布日。快照日期、信号日、保存日和成交日分别保留。
 
+[第 07 批](../changes/quote-chart-controls/impl-log.md)的定位只移动图窗。顶栏 locateDay 是定位目标，day 是复盘截止。补年先拼独立副本，自动定位跳过行业排名重算。多图重建时保留高亮和每页数量，按公共交易日历寻址。单股紧排按有效 K 数缩放，日历跨度可超过 250，超长图窗另存 compactCount。交易卡与观察仍用公共交易日历，右端须能容纳光标。回归重点见 [chart-gaps.browser.cjs](../../tests/chart-gaps.browser.cjs)。
+
 ## 接手入口
 
 资料增量用 knowledge/build_sources.py、legacy/import_archive.py。查看进度用 python3 -B -m market_pipeline status。申万接口受限时保留旧档，禁止合成补点。
@@ -30,7 +32,7 @@ changes_completed: 0
 
 ## 2026-12-13 第一版
 
-入口 dashboard.py，页面 ui/terminal.html。行情更新在独立写进程，业务端每次请求固定发布版。不可直接读 staging/。新日严核验，旧档有警示。UI 与 API 一起检查日期限制。顶栏更新不可重置交易员的筛选、钉点和记录。原始批语见 docs/product/，本轮入口为根目录的[新一轮改进意见](../../新一轮改进意见.md)。长期记忆只留规则、决定、缺项和通用回放样本。
+入口 dashboard.py，页面 ui/terminal.html。行情更新在独立写进程，业务端每次请求固定发布版。不可直接读 staging/。新日严核验，旧档有警示。UI 与 API 一起检查日期限制。顶栏更新不可重置交易员的筛选、钉点和记录。从[产品文档](../../docs/product/README.md)找到当前批次的讨论稿、试用反馈和原批语。长期记忆只留规则、决定、缺项和通用回放样本。
 
 ## v6 风格偏好
 

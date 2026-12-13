@@ -27,6 +27,14 @@ def verified(day):
     return bool(meta["verifiedDay"] and (meta["verifiedFrom"] or meta["verifiedDay"]) <= day <= meta["verifiedDay"])
 
 
+def verified_session(day):
+    """Use the pinned publication, never the updater's candidate counts."""
+    if verified(day):
+        sessions = release_info(store.ROOT).get("verifiedSessions") or ()
+        return next((s for s in sessions if s.get("day") == day), None)
+    return None
+
+
 def first_blocked_day():
     # An imported archive can contain old, explicitly qualified research data.
     # The current session is never unlocked by the mere existence of a bar.

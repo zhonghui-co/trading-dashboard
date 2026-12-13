@@ -15,8 +15,26 @@
   const fmt = (v, n = 2) => num(v) ? v.toFixed(n) : "—";
   const shortDay = day => day?.slice(5) || "";
   const OHLC = b => b && num(b[0]) && num(b[1]) && num(b[2]) && num(b[3]);
-  const types = [[2, "B1"], [64, "B2"], [8, "首砖"], [16, "单针"], [128, "DD"]];
-  const signalText = bits => types.filter(([bit]) => bits & bit).map(([, text]) => text).join("·");
+  const patterns = [
+    {bit:2, name:"B1", color:cyan, rule:"连续 10 根白线高于黄线，J＜13"},
+    {bit:64, name:"B2", color:violet, rule:"宽口径 B1（J＜15）后 1～10 根内，J 回升且＜55，涨 3%～5%，量增"},
+    {bit:16, name:"单针", color:gold, rule:"短端≤20 且长端≥70"},
+    {bit:8, name:"首砖", color:up, rule:"前一根砖值下降，当根为正且回升超过前次降幅的 70%，两日收在黄线上，白＞黄，收＜白×1.02，原价＜50 元"},
+  ];
+  const patternRule = name => patterns.find(p => p.name === name)?.rule;
+  function patternState(data, i, pattern) {
+    const bits = data.flags?.[i];
+    if (!num(bits)) return null;
+    if (bits & pattern.bit) return true;
+    // On the review date the table and chart use the same eligibility checks.
+    if (i === data.flags.length-1 && data.signalReady)
+      return data.signalReady.includes(pattern.name) ? false : null;
+    const bar = data.bars?.[i];
+    if (pattern.bit === 16) return needle(data, i) == null ? null : false;
+    if (!num(bar?.[5]) || !num(bar?.[6])) return null;
+    if (pattern.bit === 8) return num(data.brick?.[i]) && num(data.prevBrick?.[i]) ? false : null;
+    return num(data.j?.[i]) ? false : null;
+  }
   const averages = [[10, white], [20, gold], [40, violet], [60, cyan]];
   const signed = v => (v > 0 ? "+" : "") + fmt(v);
 
@@ -45,7 +63,12 @@
     return "红" + (data.redRun?.[i] || "") + (data.flags?.[i] & 8 ? "·首砖" : "");
   }
 
-  function reading(data, i, indicator, mainLine) {
+  const studyNames = {volume:"成交量", kdj:"KDJ", macd:"MACD", needle:"单针", brick:"红砖"};
+  function selectedStudies(options, indicator) {
+    if (options.mini || !Array.isArray(options.indicators)) return indicator === "none" ? [] : [indicator];
+    return [...new Set(options.indicators)].filter(key => Object.hasOwn(studyNames, key));
+  }
+  function studyReading(data, i, indicator) {
     const b = data.bars?.[i];
     if (!b) return "—";
     let value;
@@ -56,16 +79,19 @@
         (state === 2 ? " 双达标" : state === 1 ? " 仅副图" : "");
     } else if (indicator === "brick") {
       value = "砖值 " + fmt(data.brick?.[i]) + " " + brickText(data, i);
-    } else if (indicator === "bbi") {
-      const level = data.bbi?.[i];
-      const distance = level > 0 ? (b[3] / level - 1) * 100 : null;
-      value = "BBI " + fmt(level) + (num(distance) ? " " + signed(distance) + "%" : "");
     } else {
       const kdj = indicator === "kdj";
       value = (kdj ? ["k", "d", "j"] : ["dif", "dea", "hist"])
         .map(key => key.toUpperCase() + " " + fmt(data[key]?.[i], kdj ? 1 : 2)).join(" ");
     }
-    return value + (mainLine === "ma" ? "" : "　白 " + fmt(b[5]) + " 黄 " + fmt(b[6]));
+    return value;
+  }
+  function reading(data, i, indicator, mainLine) {
+    const b = data.bars?.[i], value = studyReading(data, i, indicator);
+    if (!b || mainLine === "ma") return value;
+    const level = data.bbi?.[i], distance = level > 0 ? (b[3]/level - 1)*100 : null;
+    const bbi = "BBI " + fmt(level) + (num(distance) ? " " + signed(distance) + "%" : "");
+    return bbi + "　" + value + "　白 " + fmt(b[5]) + " 黄 " + fmt(b[6]);
   }
 
   // Equivalent to workbench/assets/domain.js trend(), with closes in OHLC slot 3.
@@ -113,19 +139,97 @@
   }
 
   const gutter = (w, mini) => mini && w < 400 ? 43 : 57;
-  function indexAt(canvas, event, first, last) {
+  const plotWidth = (canvas, box) => Math.max(1, box.width - 5 - gutter(box.width, canvas.classList.contains("tc-mini")));
+  // Quotes are immutable within a replay. Keep market indices for all reads,
+  // and use a second scale only for the horizontal spacing of a solo stock.
+  const stockScales = new WeakMap();
+  function stockScale(bars) {
+    if (!bars) return null;
+    let axis = stockScales.get(bars);
+    if (!axis || axis.pos.length !== bars.length) {
+      const pos = [], dates = [];
+      for (let i = 0; i < bars.length; i++) {
+        if (OHLC(bars[i])) dates.push(i);
+        pos.push(dates.length - 1);
+      }
+      axis = {pos, dates};
+      stockScales.set(bars, axis);
+    }
+    return axis;
+  }
+  function stockWindow(bars, first, last) {
+    const axis = stockScale(bars);
+    if (!axis) return null;
+    const {dates,pos} = axis;
+    const start = first > 0 ? pos[first - 1] + 1 : 0;
+    const end = pos[last];
+    return end >= start ? {dates,pos,start,end,count:end - start + 1} : null;
+  }
+  // Only an interior absence can be shown as a guide. A date before
+  // listing, a missing market session or an unpriced endpoint stays blank.
+  function stockGap(bars, i, market) {
+    if (!bars || OHLC(bars[i]) || !Number.isInteger(i) || market && !OHLC(market[i])) return null;
+    const {dates,pos} = stockScale(bars);
+    const before = dates[pos[i]], after = dates[pos[i] + 1];
+    return before < i && after > i ? {before,after,price:bars[before][3]} : null;
+  }
+  function gapText(bars, days, i, market) {
+    const missing = stockGap(bars,i,market);
+    if (missing) return "无日线 · 沿用 " + shortDay(days[missing.before]) + " 收盘 " + fmt(missing.price) + " 元作图";
+    if (!OHLC(bars?.[i])) return "";
+    const prior = stockGap(bars,i - 1);
+    return prior ? "此前缺 " + (i - prior.before - 1) + " 日" : "";
+  }
+  function indexAt(canvas, event, first, last, compactBars) {
     const box = canvas.getBoundingClientRect();
-    const width = Math.max(1, box.width - 5 - gutter(box.width, canvas.classList.contains("tc-mini")));
+    const width = plotWidth(canvas, box);
     const offset = (event.clientX - box.left - 5) / width;
+    const axis = stockWindow(compactBars,first,last);
+    if (axis) return axis.dates[axis.start + clamp(Math.floor(offset * axis.count), 0, axis.count - 1)];
     return clamp(first + Math.floor(offset * (last - first + 1)), first, last);
+  }
+
+  // Dragging, zooming and the keyboard operate in visible candles. Convert
+  // back to calendar coordinates before changing the shared replay window.
+  function project(view) {
+    const axis = view && stockWindow(view.compactBars, view.first, view.last);
+    if (!axis) return view;
+    return {...view, axis, first:axis.start, last:axis.end, span:axis.count, total:axis.dates.length};
+  }
+  function pan(view, move, size, stop, anchor) {
+    if (!view.axis) return move(size,stop,anchor);
+    const {dates} = view.axis;
+    const n = Math.min(dates.length, size);
+    const end = clamp(stop,n - 1,dates.length - 1);
+    const pick = dates[clamp(anchor,end - n + 1,end)];
+    // Zoom limits apply to real candles. Suspended days only widen the calendar.
+    move(dates[end] - dates[end - n + 1] + 1, dates[end], pick);
+  }
+  function step(view, move, cursor, delta) {
+    const v = project(view);
+    const at = v.axis ? v.axis.pos[cursor] : cursor;
+    pan(v,move,v.span,v.last + delta,at + delta);
+  }
+  function zoomAt(view, move, anchor, delta) {
+    const count = view.last - view.first + 1;
+    const size = clamp(Math.round(count * 1.2 ** clamp(delta, -5, 5)), 10, 250);
+    // Keep the centre of the anchor candle at the same horizontal fraction.
+    const end = anchor + Math.round((view.last - anchor + .5) * size / count - .5);
+    pan(view, move, size, end, anchor);
+  }
+  function zoom(view, move, cursor, delta) {
+    const v = project(view);
+    if (!v || !delta) return;
+    const at = v.axis ? v.axis.pos[cursor] : cursor;
+    zoomAt(v, move, clamp(at ?? v.last, v.first, v.last), delta);
   }
 
   // Expose the actual number of visible bars, including very early sessions.
   // Wheel changes never mutate the replay cutoff or the ranking interval.
-  function wheel(canvas, state, move) {
+  function wheel(canvas, state, move, signal) {
     let amount = 0, axis = "", time = -Infinity;
     canvas.addEventListener("wheel", event => {
-      const view = state();
+      const view = project(state());
       if (!view || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       const {first, last, span} = view;
@@ -137,81 +241,76 @@
       time = event.timeStamp;
       axis = mode;
       amount += delta;
-      const unit = mode === "pan" ? 10 : 60;
+      const unit = mode === "pan" ? 10 : 45;
       const steps = Math.trunc(amount / unit);
       if (!steps) return;
       amount %= unit;
       const anchor = indexAt(canvas, event, first, last);
       if (mode === "pan") {
         const end = clamp(last + steps, count - 1, view.total ? view.total - 1 : Infinity);
-        move(span, end, anchor + end - last);
-      } else {
-        const size = clamp(Math.round(count * 1.2 ** clamp(steps, -5, 5)), 10, 250);
-        move(size, anchor + Math.round((last - anchor + .5) * size / count - .5), anchor);
-      }
-    }, {passive: false});
+        pan(view, move, span, end, anchor + end - last);
+      } else zoomAt(view, move, anchor, steps);
+    }, {passive: false, signal});
   }
 
-  // Keep a single focusable scrollbar while the cursor moves or a new day loads.
-  const timelines = new WeakMap();
-  function timeline(host, days, first, last, move) {
-    if (!host || !days.length) return;
-    const n = days.length, size = last - first + 1;
-    const state = timelines.get(host);
-    if (!state) {
-      host.setAttribute("role", "slider");
-      host.setAttribute("aria-label", "平移联动图窗");
-      host.setAttribute("aria-valuemin", "0");
-      host.tabIndex = 0;
-      host.innerHTML = '<div class="tc-window"><i data-edge="left"></i><i data-edge="right"></i></div>';
-      let drag;
-      host.onpointerdown = event => {
-        if (event.button !== 0) return;
-        const {first, last, days, size, move} = timelines.get(host);
-        const box = host.getBoundingClientRect(), scale = days.length / box.width;
-        const at = Math.floor((event.clientX - box.left) * scale);
-        const edge = event.target.dataset.edge;
-        const end = edge || event.target !== host ? last : clamp(at + Math.floor(size / 2), size - 1, days.length - 1);
-        drag = {x: event.clientX, days, first, end, size, scale, edge};
-        host.setPointerCapture(event.pointerId);
-        if (end !== last) move(size, end);
-      };
-      host.onpointermove = event => {
-        if (!drag || !host.hasPointerCapture(event.pointerId)) return;
-        const {days, first, end, size, scale, edge} = drag;
-        const current = timelines.get(host);
-        if (days !== current.days) return;
-        const offset = Math.round((event.clientX - drag.x) * scale);
-        const min = Math.min(10, days.length);
-        if (edge === "left") current.move(clamp(size - offset, min, Math.min(end + 1, 250)), end);
-        else if (edge === "right") {
-          const next = clamp(size + offset, min, Math.min(days.length - first, 250));
-          current.move(next, first + next - 1);
-        } else current.move(size, clamp(end + offset, size - 1, days.length - 1));
-      };
-      host.onlostpointercapture = () => { drag = null; };
-      host.ondblclick = () => {
-        const {days, move} = timelines.get(host);
-        move(100, days.length - 1);
-      };
-      host.onkeydown = event => {
-        const {days, size, last, move} = timelines.get(host);
-        const target = {ArrowLeft: last - 1, ArrowRight: last + 1, PageDown: last + size,
-          PageUp: last - size, Home: size - 1, End: days.length - 1}[event.key];
-        if (target === undefined) return;
-        event.preventDefault();
-        event.stopPropagation();
-        move(size, clamp(target, size - 1, days.length - 1));
-      };
-    } else if (state.days === days && state.first === first && state.last === last) return;
-    timelines.set(host, {days, size, first, last, move});
-    host.firstElementChild.style.left = 100 * first / n + "%";
-    host.firstElementChild.style.width = 100 * size / n + "%";
-    const range = days[first] + " 至 " + days[last] + " · " + size + " 根";
-    host.title = range + "。拖动平移，拖两端缩放，双击回到末尾 100 根";
-    host.setAttribute("aria-valuemax", String(n - size));
-    host.setAttribute("aria-valuenow", String(first));
-    host.setAttribute("aria-valuetext", range);
+  // The pointer grabs a candle, so moving right reveals earlier sessions.
+  // Consume only whole bars and discard excess travel at either boundary.
+  function drag(canvas, state, move, signal) {
+    let hold = null, blockClick = false, priorDrag = false;
+    const sameCalendar = view => view && hold.days === view.days && hold.total === view.total && hold.bars === view.compactBars;
+    function finish(event) {
+      if (!hold || event.pointerId !== hold.id) return;
+      if (!sameCalendar(state())) blockClick = true;
+      hold = null;
+      canvas.classList.remove("tc-dragging");
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    }
+    canvas.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || event.isPrimary === false || hold) return;
+      blockClick = false;
+      const view = state();
+      if (!view) return;
+      hold = {id: event.pointerId, x: event.clientX, days: view.days, total: view.total, bars:view.compactBars};
+      canvas.setPointerCapture(hold.id);
+    }, {signal});
+    canvas.addEventListener("pointermove", event => {
+      if (!hold || hold.id !== event.pointerId) return;
+      if (!(event.buttons & 1)) return finish(event);
+      const raw = state();
+      // A new replay or an earlier year changes the meaning of each index.
+      if (!sameCalendar(raw)) {
+        event.stopImmediatePropagation();
+        return finish(event);
+      }
+      const view = project(raw);
+      const dx = event.clientX - hold.x;
+      if (!blockClick && Math.abs(dx) < 4) return;
+      blockClick = true;
+      event.stopImmediatePropagation();
+      canvas.classList.add("tc-dragging");
+      const count = view.last - view.first + 1;
+      const pitch = plotWidth(canvas, canvas.getBoundingClientRect()) / count;
+      const steps = Math.trunc(dx / pitch);
+      const stop = clamp(view.last - steps, count - 1, view.total - 1);
+      if ((dx > 0 && stop === count - 1) || (dx < 0 && stop === view.total - 1)) hold.x = event.clientX;
+      else hold.x += steps * pitch;
+      // Keep the grabbed session stable while a fraction of a bar is pending.
+      if (stop !== view.last) pan(view, move, view.span, stop, indexAt(canvas, {clientX: hold.x}, stop - count + 1, stop));
+    }, {capture:true, signal});
+    for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(name, finish, {signal});
+
+    // Pointer capture can generate click and dblclick after pointerup, even
+    // outside the canvas. Keep normal single and double clicks available.
+    canvas.addEventListener("click", event => {
+      if (blockClick) {
+        priorDrag = true;
+        event.stopImmediatePropagation();
+      } else if (event.detail < 2) priorDrag = false;
+    }, {capture:true, signal});
+    canvas.addEventListener("dblclick", event => {
+      if (blockClick || priorDrag) event.stopImmediatePropagation();
+      priorDrag = false;
+    }, {capture:true, signal});
   }
 
   function surface(canvas, w, h) {
@@ -258,23 +357,32 @@
     const stock = kind === "stock", data = options.stock || options;
     const bars = options.bars || data.bars || [];
     const compare = kind === "sector" && !!peer;
-    const n = last - first + 1;
+    const compact = stock && (options.compact || mini);
+    const axis = compact ? stockWindow(bars, first, last) : null;
+    const n = axis?.count ?? last - first + 1;
     const x0 = 5, x1 = w - gutter(w, mini), gap = (x1 - x0) / n;
-    const x = i => x0 + (i - first + 0.5) * gap;
-    const inside = i => Number.isInteger(i) && i >= first && i <= last;
+    const x = i => x0 + ((axis ? axis.pos[i] - axis.start : i - first) + .5) * gap;
+    const inside = i => Number.isInteger(i) && i >= first && i <= last && (!axis || OHLC(bars[i]));
     const body = Math.min(16, Math.max(0.7, gap * 0.7));
     const ma = stock && options.mainLine === "ma" && options.showLines !== false;
     const flow = kind === "sector" && Array.isArray(options.flow) && !mini;
-    const top = h < 72 ? 5 : mini ? 7 : ma && options.showSignals ? 27 : 13;
+    const markerRows = stock && !mini && options.showSignals !== false ? patterns : [];
+    const top = h < 72 ? 5 : mini ? 7 : ma && markerRows.length ? 27 : 13;
     const bottom = h - (h < 68 ? 4 : 18);
-    const study = (stock && indicator !== "none" || flow) && h > 89;
-    const bands = stock && !mini && h >= 150 ? 26 : 0;
-    const studySize = flow ? Math.max(26, h * .25) :
-      Math.max(30, h * (indicator === "volume" ? .21 : .27));
-    const priceEnd = bottom - bands - (study ? studySize : 0);
+    const bandStep = h >= 205 ? 12 : h >= 148 ? 10 : 0;
+    const bands = markerRows.length && bandStep ? markerRows.length * bandStep + 6 : 0;
+    const stacked = stock && !mini && Array.isArray(options.indicators);
+    const studies = h <= 89 ? [] : flow ? ["flow"] : stock ? selectedStudies(options, indicator) : [];
+    // Allocate from the remaining height after signal rows and the shared
+    // date axis. Even with all five studies the price chart keeps 40%.
+    const room = bottom - bands - top;
+    const studySize = studies.length > 1 ? room * Math.min(.21, .60 / studies.length) :
+      flow ? Math.max(26, h * .25) : Math.max(30, h * (studies[0] === "volume" ? .21 : .27));
+    const priceEnd = bottom - bands - studies.length * studySize;
     const traces = [];
     const values = [];
     const visible = i => OHLC(bars[i]);
+    const guides = new Map();
     const noData = text => label(text, w / 2, h / 2, ink, "center", w - 20);
     canvas.removeAttribute("title");
     if (compare) {
@@ -286,13 +394,21 @@
     } else {
       for (let i = first; i <= last; i++) {
         if (visible(i)) values.push(bars[i][1], bars[i][2]);
+        else if (stock && !compact) {
+          const guide = stockGap(bars, i, options.market);
+          if (guide) {
+            guides.set(i, guide.price);
+            values.push(guide.price);
+          }
+        }
       }
       if (!values.length) return noData(options.empty || "该区间暂无日 K");
       if (options.showLines !== false) {
         if (ma) {
           for (const [period, color] of averages)
             traces.push([i => visible(i) ? data["ma" + period]?.[i] : null, color]);
-        } else if (stock) traces.push([i => bars[i]?.[5], white], [i => bars[i]?.[6], gold]);
+        } else if (stock) traces.push([i => bars[i]?.[5], white], [i => bars[i]?.[6], gold],
+          [i => visible(i) ? data.bbi?.[i] : null, violet]);
         else if (whites) traces.push([i => visible(i) ? whites[i] : null, white]);
       }
     }
@@ -307,34 +423,53 @@
     const precision = stock || compare ? 2 : high >= 1000 && max - min >= 5 ? 0 : 2;
     const axisText = v => fmt(v, precision);
 
-    // Never invent a value for a missing market day. Lines split across gaps.
+    // Missing indicator values on quoted days always interrupt a trace. For
+    // dates with no stock candle, join only the two real endpoints.
     function trace(value, color, scale, width = 1.25) {
       ctx.beginPath();
       ctx.lineWidth = width;
       ctx.strokeStyle = color;
-      let prev = false;
+      let prev = null;
+      const joins = [];
       for (let i = first; i <= last; i++) {
+        if (stock && !visible(i)) {
+          if (!axis && !guides.has(i)) prev = null;
+          continue;
+        }
         const v = value(i);
-        if (!num(v)) { prev = false; continue; }
+        if (!num(v)) { prev = null; continue; }
         const px = x(i), py = scale(v);
-        if (prev) ctx.lineTo(px, py);
+        if (prev !== null && (axis || i === prev + 1)) ctx.lineTo(px, py);
         else {
+          if (prev !== null) joins.push([x(prev),scale(value(prev)),px,py]);
           ctx.moveTo(px, py);
           if (i === last || !num(value(i + 1))) rect(px - 1, py - 1, 2, 2, color);
         }
-        prev = true;
+        prev = i;
       }
       ctx.stroke();
+      for (const segment of joins) line(...segment, color, 1, [2, 4]);
     }
-    if (!compare && regimes) {
+    if (regimes) {
+      // Consecutive sessions share a fill. A suspended session on a compact
+      // axis has no x slot and must never recolour the preceding candle.
+      let state, left = x0;
+      const fillTo = right => {
+        if (state === "多" || state === "空")
+          rect(left, top, right - left, priceEnd - top, state === "多" ? "#ff64641b" : "#18d4951a");
+      };
       for (let i = first; i <= last; i++) {
-        const r = regimes[i];
-        if (r === "多" || r === "空")
-          rect(x(i) - gap / 2, top, gap + .1, priceEnd - top, r === "多" ? "#ff70780e" : "#43cda10d");
+        if (!inside(i) || regimes[i] === state) continue;
+        const next = x(i) - gap/2;
+        fillTo(next);
+        state = regimes[i];
+        left = next;
       }
+      fillTo(x1);
     }
     if (Number.isInteger(from) && Number.isInteger(to) && from <= to && to >= first && from <= last) {
-      const left = x(Math.max(from, first)) - gap / 2, right = x(Math.min(to, last)) + gap / 2;
+      const a = Math.max(from, first), b = Math.min(to, last);
+      const left = x(a) + (axis && !visible(a) ? .5 : -.5) * gap, right = x(b) + gap / 2;
       rect(left, top, right - left, bottom - top, "#559ed414");
       rect(left, bottom - 1.5, right - left, 1.5, "#5795b5");
       for (const i of [from, to]) if (inside(i)) {
@@ -359,7 +494,8 @@
     };
     if (h >= 68) {
       for (let j = 0; j < count; j++) {
-        const i = count === 1 ? last : first + Math.round((n - 1) * j / (count - 1));
+        const slot = count === 1 ? n - 1 : Math.round((n - 1) * j / (count - 1));
+        const i = axis ? axis.dates[axis.start + slot] : first + slot;
         line(x(i), top, x(i), bottom, rule, 1, [2, 4]);
         if (!inside(cursor) || Math.abs(x(i) - x(cursor)) > 48)
           tick(i, j === 0 ? "left" : j === count - 1 ? "right" : "center", ink);
@@ -367,9 +503,28 @@
       if (inside(cursor)) tick(cursor, "center", white);
     }
     if (!compare) {
+      for (const [i,price] of guides)
+        rect(x(i) - body / 2, y(price) - .8, body, 1.6, "#94a3b8");
+      let labelEdge = x0;
       for (let i = first; i <= last; i++) {
         if (!visible(i)) continue;
         const [open, high, low, close] = bars[i], px = x(i);
+        if (axis && i > 0 && !visible(i-1)) {
+          const skipped = stockGap(bars,i - 1);
+          if (skipped) {
+            const left = px - gap / 2;
+            line(left, top, left, priceEnd, "#94a3b8", .9, [1, 3]);
+            const text = "缺" + (i - skipped.before - 1) + "日";
+            const width = ctx.measureText(text).width + 6;
+            const at = clamp(left - width / 2,x0,x1 - width);
+            if (at >= labelEdge && priceEnd - top >= 40) {
+              const py = close > (min+max)/2 ? priceEnd - 14 : top + 14;
+              rect(at,py-7,width,14,"#162532");
+              label(text, at+3, py, ink);
+              labelEdge = at + width + 3;
+            }
+          }
+        }
         const color = close >= open ? up : down;
         line(px, y(high), px, y(low), color);
         rect(px - body / 2, Math.min(y(open), y(close)), body, Math.max(1.2, Math.abs(y(close) - y(open))), color);
@@ -378,7 +533,7 @@
       line(x0, y(100), x1, y(100), "#73889b", 1, [4, 3]);
     }
     for (const [value, color] of traces) trace(value, color, y, compare ? 1.8 : 1.25);
-    const read = inside(cursor) ? cursor : last;
+    const read = inside(cursor) ? cursor : axis ? axis.dates[axis.end] : last;
     if (ma && !mini && top >= 12) {
       const block = Math.min(94, (x1 - x0) / 4);
       averages.forEach(([period, color], index) => {
@@ -430,36 +585,80 @@
             fmt(p.value) + "　" + shortDay(days[p.confirmed]) + " 收盘确认";
       }
     }
-    if (!mini && regimes && !compare) {
-      let edge = x0;
-      for (let i = Math.max(first, 1); i <= last; i++) {
+    // These are market events, not local price reversals. Use the dated
+    // archive marks so an arbitrary window boundary cannot create a signal.
+    if (regimes && options.marks?.length) {
+      const edges = {多:-Infinity,空:-Infinity};
+      let mark = 0;
+      for (let i = first; i <= last; i++) {
+        while (options.marks[mark]?.day < days[i]) mark++;
+        const event = options.marks[mark];
+        if (!event) break;
+        if (event.day !== days[i] || !inside(i)) continue;
         const r = regimes[i];
-        if (!r || !regimes[i - 1] || regimes[i - 1] === r) continue;
-        const color = r === "多" ? "#fca5a5" : "#86efac";
-        line(x(i), top, x(i), priceEnd, color, .85, [2, 3]);
-        const px = clamp(x(i), x0 + 12, x1 - 12);
-        if (top >= 12 && px - 11 >= edge) {
-          label("转" + r, px, 7, color, "center");
-          edge = px + 13;
+        if (event.type !== r || (r !== "多" && r !== "空")) continue;
+        const bull = r === "多", color = bull ? "#fca5a5" : "#86efac";
+        const ref = compare ? traces[0][0](i) : bars[i]?.[bull ? 2 : 1];
+        const py = num(ref) ? y(ref) + (bull ? 8 : -8) : bull ? priceEnd-5 : top+5;
+        const cy = clamp(py,top+2,priceEnd-2);
+        const px = x(i);
+        label(bull ? "▲" : "▼",px,cy,color,"center",mini ? 8 : 11);
+        if (!mini && px >= edges[r] && px + 17 < x1) {
+          label(r,px+6,cy,color);
+          edges[r] = px+22;
         }
       }
     }
-    const flags = data.flags || options.flags || options.signals;
-    if (!mini && stock && options.showSignals && flags) {
-      let edge = x0;
+    if (markerRows.length) {
+      // A coloured cell is a screen hit. A dim tick is a known non-hit.
+      // No chart bar or insufficient evidence leaves the cell blank.
+      const rowY = row => priceEnd + 6 + (row + .5) * bandStep;
+      const showRisk = options.showSignals !== false;
       for (let i = first; i <= last; i++) {
         if (!visible(i)) continue;
-        const text = signalText(flags[i]);
-        if (!text) continue;
-        const color = flags[i] & 128 ? down : gold;
-        const px = x(i), half = ctx.measureText(text).width / 2;
-        const lx = clamp(px, x0 + half, x1 - half);
-        rect(px - 1.5, top, 3, 3, color);
-        if (top >= 12 && lx - half >= edge) {
-          label(text, lx, 7, color, "center");
-          edge = lx + half + 3;
+        const px = x(i);
+        let markY = top;
+        for (let row = 0; row < markerRows.length; row++) {
+          const pattern = markerRows[row], hit = patternState(data, i, pattern);
+          if (hit === null) continue;
+          if (bands) {
+            const size = hit ? 6 : 1;
+            rect(px - body/2, rowY(row) - size/2, body, size, hit ? pattern.color : "#364653");
+          }
+          if (hit) {
+            rect(px - 1.5, markY, 3, 3, pattern.color);
+            markY += 4;
+          }
         }
-        if (cursor === i) note = shortDay(days[i]) + " 指标 " + text;
+        if (showRisk && (data.flags?.[i] & 128)) {
+          line(px-2, priceEnd-4, px, priceEnd-1, down);
+          line(px, priceEnd-1, px+2, priceEnd-4, down);
+        }
+      }
+      const hits = [];
+      for (const [index, pattern] of markerRows.entries()) {
+        const hit = visible(read) ? patternState(data, read, pattern) : null;
+        if (hit) hits.push(pattern);
+        if (bands) {
+          const text = hit === null ? " —" : hit ? " ◆" : " ·";
+          label(pattern.name + text, x1+4, rowY(index), hit ? pattern.color : ink, "left", w-x1-5);
+        }
+      }
+      if (visible(read)) {
+        const risk = showRisk && (data.flags?.[read] & 128);
+        if (hits.length || risk) {
+          note = shortDay(days[read]) + "　" + hits.map(p => p.name).join("·") + (risk ? "　风险 DD" : "");
+        }
+        const details = [days[read] + (read === days.length-1 && data.signalReady ?
+          "　复盘日选股口径" : "　归档原始信号，未逐日过滤风险简称和预热期")];
+        for (const hit of hits) details.push(hit.name + "　" + hit.rule);
+        if (risk) details.push("DD 风险　收盘跌破前一根最低价");
+        if (showRisk) {
+          details.push("J " + fmt(data.j?.[read]) + "　短端 " + needleValue(data.short?.[read], true) +
+            "　长端 " + needleValue(data.long?.[read], false) + "　砖 " + fmt(data.prevBrick?.[read]) +
+            " → " + fmt(data.brick?.[read]) + " " + brickText(data, read));
+        }
+        canvas.title = details.join("\n");
       }
     }
     if (!mini && options.events) {
@@ -472,38 +671,20 @@
         if (cursor === i) note += (note ? "　" : "") + event.text;
       }
     }
-    // Signals stay aligned with their dates even when a different study is open.
-    // A dim tick is a known non-hit, a blank slot means no applicable reading.
-    if (bands) {
-      const firstY = priceEnd + 13, secondY = firstY + 12;
-      for (let i = first; i <= last; i++) {
-        if (!visible(i)) continue;
-        const state = needle(data, i);
-        if (state !== null) {
-          const color = state === 2 ? gold : state === 1 ? cyan : "#364653";
-          rect(x(i) - body / 2, firstY - (state ? 3 : .5), body, state ? 6 : 1, color);
-        }
-        if (num(data.brick?.[i]) && num(data.prevBrick?.[i])) {
-          const rise = data.brick[i] > data.prevBrick[i];
-          rect(x(i) - body / 2, secondY - (rise ? 3 : .5), body, rise ? 6 : 1, rise ? up : "#364653");
-          if (flags?.[i] & 8) rect(x(i) - body / 2, secondY - 4, body, 2, gold);
-        }
+    function drawStudy(indicator, start, bottom) {
+      const legend = indicator === "kdj" || indicator === "macd";
+      const hasHeader = stacked && studySize >= 26;
+      const divider = start + (hasHeader ? 3 : 6);
+      line(x0, divider, x1, divider, rule);
+      let left = x0;
+      if (hasHeader) {
+        const title = studyNames[indicator];
+        label(title, left, divider + 7, cyan);
+        left += ctx.measureText(title).width + 13;
+        if (!legend) label(visible(read) ? studyReading(data, read, indicator) : "—",
+          left, divider + 7, white, "left", x1 - left);
       }
-      const state = needle(data, read);
-      label("针 " + (state === null ? "—" : state === 2 ? "选" : state === 1 ? "图" : "·"),
-        x1 + 4, firstY, state === 2 ? gold : state === 1 ? cyan : ink);
-      const text = brickText(data, read);
-      label(text.includes("首砖") ? text : "砖 " + (text === "绿砖" ? "绿" : text),
-        x1 + 4, secondY, text.startsWith("红") ? up : ink, "left", w - x1 - 5);
-      const stateNote = days[read] + "　短端 " + needleValue(data.short?.[read], true) +
-        "　长端 " + needleValue(data.long?.[read], false) +
-        "　上砖 " + fmt(data.prevBrick?.[read]) + "　当砖 " + fmt(data.brick?.[read]) +
-        "\n短端≤20，长端≥60 亮蓝，≥70 亮黄。砖值连升计红砖，金边标出首砖。";
-      canvas.title = stateNote;
-    }
-    if (study) {
-      const a = priceEnd + bands + 6;
-      line(x0, a, x1, a, rule);
+      const a = divider + (hasHeader && !legend ? 15 : 0);
       if (flow) {
         const values = options.flow.slice(first, last + 1).filter(num);
         const maxFlow = Math.max(...values.map(Math.abs), 0);
@@ -528,16 +709,17 @@
           const height = b[4] / maxVolume * (bottom - a - 1);
           rect(x(i) - body / 2, bottom - height, body, height, b[3] >= b[0] ? up : down);
         }
-        label("量 / 手", x1 + 4, a + 6);
+        label("量 / 手", x1 + 4, divider + 6);
         if (maxVolume == null) label("缺成交量", x0, a + 8);
-        else if (bottom - a > 26) {
+        else if (bottom - divider > 24) {
           const peak = maxVolume > 10000 ? fmt(maxVolume / 10000, 1) + "万" : fmt(maxVolume, 0);
-          label(peak, x1 + 4, a + 19, ink, "left", w - x1 - 6);
+          label(peak, x1 + 4, divider + 19, ink, "left", w - x1 - 6);
         }
       } else if (indicator === "needle") {
         const sy = v => a + (100 - v) / 120 * (bottom - a);
         let available = false;
         for (let i = first; i <= last; i++) {
+          if (!visible(i)) continue;
           const state = needle(data, i);
           if (state === null) continue;
           available = true;
@@ -546,9 +728,9 @@
         for (const level of [20, 60, 70]) line(x0, sy(level), x1, sy(level), "#465769", 1, [2, 2]);
         trace(i => data.short?.[i], white, sy);
         trace(i => data.long?.[i], up, sy);
-        label("短3 ≤20", x1 + 4, a + 5, white);
-        if (bottom - a >= 42) {
-          label("长21", x1 + 4, a + 17, up);
+        label("短3 ≤20", x1 + 4, divider + 5, white);
+        if (bottom - divider >= 46) label("长21", x1 + 4, divider + 17, up);
+        if (bottom - divider >= 34) {
           label("图 ≥60", x1 + 4, bottom - 17, cyan);
         }
         label("选 ≥70", x1 + 4, bottom - 5, gold);
@@ -556,6 +738,7 @@
       } else if (indicator === "brick") {
         const pairs = [];
         for (let i = first; i <= last; i++) {
+          if (!visible(i)) continue;
           const previous = data.prevBrick?.[i], current = data.brick?.[i];
           if (num(current) && num(previous)) pairs.push([i, previous, current]);
         }
@@ -567,27 +750,11 @@
             const y0 = sy(Math.max(prev, cur)), height = Math.max(1, Math.abs(sy(cur) - sy(prev)));
             rect(x(i) - body / 2, y0, body, height, cur > prev ? up : cur < prev ? down : ink);
           }
-          label(fmt(max, 1), x1 + 4, a + 5);
+          label(fmt(max, 1), x1 + 4, divider + 5);
+          const brick = brickText(data, read);
+          if (!hasHeader && bottom-a >= 36) label(brick, x1+4, (a+bottom)/2,
+            brick.startsWith("红") ? up : brick === "绿砖" ? down : ink, "left", w-x1-5);
           label("砖值 0", x1 + 4, bottom - 5);
-        }
-      } else if (indicator === "bbi") {
-        const values = [];
-        for (let i = first; i <= last; i++) {
-          if (visible(i) && num(data.bbi?.[i])) values.push(bars[i][3], data.bbi[i]);
-        }
-        if (!values.length) label("BBI 需 24 根同口径日 K", x0, a + 8);
-        else {
-          const high = Math.max(...values), low = Math.min(...values);
-          const sy = v => high === low ? (a + bottom) / 2 : a + 2 + (high - v) / (high - low) * (bottom - a - 4);
-          trace(i => num(data.bbi?.[i]) ? bars[i]?.[3] : null, white, sy);
-          trace(i => data.bbi?.[i], gold, sy);
-          label("收盘", x1 + 4, a + 5, white);
-          label("BBI", x1 + 4, bottom - 5, gold);
-          const close = bars[read]?.[3], bbi = data.bbi?.[read];
-          if (bottom - a >= 36 && num(close) && num(bbi)) {
-            label(close > bbi ? "线上" : close < bbi ? "线下" : "平线", x1 + 4, (a + bottom) / 2,
-              close > bbi ? up : close < bbi ? down : ink);
-          }
         }
       } else {
         const kdj = indicator === "kdj";
@@ -595,32 +762,47 @@
         const levels = kdj ? [20, 80] : [0];
         const vals = [];
         for (const f of fields) for (let i = first; i <= last; i++) {
-          if (num(data[f]?.[i])) vals.push(data[f][i]);
+          if (visible(i) && num(data[f]?.[i])) vals.push(data[f][i]);
         }
-        if (!vals.length) label(indicator.toUpperCase() + "　该区间缺指标", x0, a + 9);
+        if (!vals.length) label(hasHeader ? "该区间缺指标" : indicator.toUpperCase() + "　该区间缺指标", left, a + 7);
         else {
           const hi = Math.max(...vals, ...levels), lo = Math.min(...vals, ...levels);
-          const sy = v => a + 12 + (hi - v) / (hi - lo || 1) * (bottom - a - 14);
+          const pad = hasHeader ? 15 : 12;
+          const sy = v => a + pad + (hi - v) / (hi - lo || 1) * (bottom - a - pad - 2);
+          let lastLabel = Infinity;
           for (const level of levels) {
             line(x0, sy(level), x1, sy(level), "#465769", 1, [2, 2]);
-            label(String(level), x1 + 4, sy(level));
+            if (lastLabel - sy(level) >= 12) {
+              label(String(level), x1 + 4, sy(level));
+              lastLabel = sy(level);
+            }
           }
-          let left = x0;
+          if (hasHeader && !kdj) {
+            for (const v of [hi,lo]) {
+              if (Math.abs(sy(v) - sy(0)) >= 12)
+                label(fmt(v,3), x1 + 4, sy(v), ink, "left", w - x1 - 5);
+            }
+          }
           for (const [j, f] of fields.entries()) {
             const color = [white, gold, violet][j];
             if (f === "hist") {
               for (let i = first; i <= last; i++) {
                 const v = data.hist?.[i];
-                if (num(v)) rect(x(i) - body / 2, sy(0), body, sy(v) - sy(0), v >= 0 ? up : down);
+                if (visible(i) && num(v)) rect(x(i) - body / 2, sy(0), body, sy(v) - sy(0), v >= 0 ? up : down);
               }
             } else trace(i => data[f]?.[i], color, sy);
-            const text = (f === "hist" ? "柱" : f.toUpperCase()) + " " + fmt(data[f]?.[read], kdj ? 2 : 3);
-            label(text, left, a + 6, color);
+            const value = visible(read) ? data[f]?.[read] : null;
+            const text = (f === "hist" ? "柱" : f.toUpperCase()) + " " + fmt(value, kdj ? 2 : 3);
+            label(text, left, a + (hasHeader ? 7 : 6), color);
             left += ctx.measureText(text).width + 13;
           }
         }
       }
     }
+    studies.forEach((key, i) => {
+      const start = priceEnd + bands + i * studySize;
+      drawStudy(key, start, start + studySize);
+    });
 
     if (inside(pin)) line(x(pin), top, x(pin), bottom, gold, 1.7, [5, 3]);
     if (inside(cursor)) {
@@ -633,6 +815,13 @@
       }
       if (cursor !== pin) line(x(cursor), top, x(cursor), bottom, "#b8c9d6", 1, [3, 2]);
     }
+    if (stock && inside(cursor)) {
+      const text = gapText(bars,days,cursor,options.market);
+      if (text) {
+        if (guides.has(cursor)) canvas.title = shortDay(days[cursor]) + " " + text;
+        else canvas.title = [text,canvas.title].filter(Boolean).join("\n");
+      }
+    }
     if (note && !mini) {
       canvas.title = [note, canvas.title].filter(Boolean).join("\n");
       const width = Math.min(x1 - x0, ctx.measureText(note).width + 12);
@@ -644,6 +833,9 @@
 
   let currentGrid = null;
   const gridActive = () => !!currentGrid && !currentGrid.host.hidden;
+  function refreshGrid() {
+    if (gridActive()) currentGrid.reopen();
+  }
   function clearGrid(host) {
     if (!currentGrid || (host && host !== currentGrid.host)) return;
     currentGrid.destroy();
@@ -718,7 +910,7 @@
           statusName.textContent = title.textContent;
           status.textContent = !bars ? (cell.error || "载入中…") : !OHLC(b) ? "该日缺日 K" :
             "开 " + fmt(b[0]) + "　高 " + fmt(b[1]) + "　低 " + fmt(b[2]) + "　收 " + fmt(b[3]) +
-            (stock ? " 元　量 " + fmt(b[4], 0) + " 手" : " 亿　" + shape.detail);
+            (stock ? " 元　量 " + fmt(b[4], 0) + " 手　" + gapText(bars,days,read) : " 亿　" + shape.detail);
         }
         if (!bars) {
           quote.textContent = cell.error || "载入中…";
@@ -730,6 +922,7 @@
         change.className = pct > 0 ? "up" : pct < 0 ? "down" : "";
         draw(canvas, {kind, days, bars, first, last, cursor: read, mini: true,
           stock: stock ? data : null, mainLine: opts.mainLine,
+          regimes:opts.regimes, marks:opts.marks,
           from: opts.from, to: opts.to, pin: opts.pin, white: data.white || item.white,
           asOf, showStructure: opts.showStructure, showLines: opts.showLines});
       }
@@ -764,7 +957,8 @@
         node.onclick = () => select(index);
         node.ondblclick = () => { select(index); open(); };
         canvas.onpointermove = event => {
-          const i = indexAt(canvas, event, first, last);
+          const bars = stock && (item.bars || cache.get(id(item))?.bars);
+          const i = indexAt(canvas, event, first, last, bars);
           if (i !== read) {
             read = i;
             schedule();
@@ -818,7 +1012,10 @@
     }
     const resize = new ResizeObserver(schedule);
     resize.observe(matrix);
-    currentGrid = {host, destroy() {
+    // Rebuild against the current calendar. Keep page size and highlighted item,
+    // even when Escape returns from a single chart after loading another year.
+    const reopen = () => opts.reopen({size, activeId:id(items[selected])});
+    currentGrid = {host, reopen, destroy() {
       controller.abort();
       resize.disconnect();
       cancelAnimationFrame(frame);
@@ -866,16 +1063,12 @@
       else if (key === "PageDown" || key === "PageUp") page(key === "PageDown" ? 1 : -1);
       else if (key === "Home" || key === "End") select(key === "Home" ? 0 : items.length - 1);
       else if (overview) close();
-      else {
-        overview = true;
-        host.hidden = false;
-        schedule();
-        focusMatrix();
-      }
+      else reopen();
     }, {capture: true, signal});
     render();
     focusMatrix();
   }
 
-  root.TradeCharts = {draw, reading, indexAt, wheel, timeline, structure, grid, clearGrid, gridActive};
+  root.TradeCharts = {draw, reading, indexAt, wheel, drag, step, zoom, stockWindow, stockGap, gapText,
+    structure, grid, clearGrid, gridActive, refreshGrid, patternRule};
 })(globalThis);

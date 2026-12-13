@@ -9,7 +9,7 @@
   const signed=(v,unit)=>'<span class="'+(v>0?"up":v<0?"down":"")+'">'+fmt(v,unit)+'</span>';
   const pressed=(el,value)=>el.setAttribute("aria-pressed", String(value));
   const flags=()=>gates.filter(el=>el.getAttribute("aria-pressed")==="true").map(el=>el.dataset.gate);
-  const scopeKey=ctx=>[ctx.feed,ctx.version,ctx.book,ctx.day,ctx.mode,ctx.start,ctx.end].join("|");
+  const scopeKey=ctx=>[ctx.feed,ctx.level||"L2",ctx.version,ctx.book,ctx.day,ctx.mode,ctx.start,ctx.end].join("|");
   const order=(rows,field)=>rows.sort((a,b)=>{
     const x=a[field],y=b[field];
     if(x==null||y==null) return Number(x==null)-Number(y==null);
@@ -121,7 +121,7 @@
       return button;
     }));
   }
-  async function fetchRows() {
+  async function fetchRows(universe="exST") {
     const seq=++request;
     const {day,feed,mode,version,start,end}=ctx;
     const split=pivot.value;
@@ -133,24 +133,25 @@
     for (const id of ["strengthLegs","strengthBands","strengthSectors","strengthStocks","strengthPrice","strengthCompare",
         "strengthSectorCount","strengthStockCount","strengthMarket"]) $(id).replaceChildren();
     $("strengthApply").disabled=true;
-    note("正在核对同一版本的行业、个股和区间端点…");
+    note(universe==="legacy"?"正在回放旧卡原名单，可能含 ST、*ST…":"正在核对同一版本的行业、个股和区间端点…");
     try {
-      const answer=await api("strength",{day,feed,mode,version,start,end,pivot:split});
+      const answer=await api("strength",{day,feed,mode,version,start,end,pivot:split,universe});
       if(seq!==request||!dialog.open)return;
-      if(scopeKey(current())!==scopeKey(ctx)||answer.version!==version||answer.day!==day)
+      if(scopeKey(current())!==scopeKey(ctx)||(answer.level||"L2")!==(ctx.level||"L2")||answer.version!==version||answer.day!==day||answer.universe!==universe)
         throw Error("当前行情已变化，请关闭后重新挖掘。");
       result=answer;
       $("strengthMarket").innerHTML="全 A · "+(mode==="volume"?"量能 ":"活筹 ")+signed(result.market);
       $("strengthLegs").innerHTML=result.pivot?"全 A 前段 "+signed(result.legs[0])+"　后段 "+signed(result.legs[1]):"";
-      note("未纳入　行业端点缺失 "+result.missingSectors+" 个 · 归属待核 "+result.unclassified+" 只 · 股价不可比 "+
-        result.missingPrice+" 只。白黄线、定式与大单净额取复盘日。");
+      note("全市场候选排除 ST、*ST "+result.riskExcluded+" 只，行业等权和名次保留。行业端点缺失 "+result.missingSectors+
+        " 个 · 归属待核 "+result.unclassified+" 只 · 股价不可比 "+result.missingPrice+" 只。白黄线、定式与大单净额取复盘日。");
       bands();sectors();
-    } catch(err){if(seq===request)note(err.message,true);}
+    } catch(err){if(seq===request){result=null;note(err.message,true);}}
   }
   function confirm() {
     if(!result || !code || !shownStocks.length)return;
     if(scopeKey(current())!==scopeKey(ctx))return note("当前行情已变化，请重新挖掘。",true);
-    const evidence={band:activeBand,flags:flags(),pivot:result.pivot,cross:cross.checked,sort:$("strengthStockOrder").value};
+    const evidence={band:activeBand,flags:flags(),pivot:result.pivot,cross:cross.checked,sort:$("strengthStockOrder").value,
+      universe:result.universe};
     const choice={key:scopeKey(ctx), codes:shownStocks.map(x=>x.code), evidence, sort:evidence.sort};
     dialog.close();
     apply(choice,code);
@@ -165,18 +166,26 @@
     if (!$("strengthStockOrder").value) $("strengthStockOrder").value="excess";
     gatesFor(saved?.flags||["ahead"]);
     cross.checked=!!saved?.cross;
-    $("strengthPeriod").textContent=ctx.start+" → "+ctx.end;
+    $("strengthPeriod").textContent=ctx.start+" → "+ctx.end+" · 申万"+(ctx.level==="L1"?"一级":"二级")+" · "+(ctx.mode==="volume"?"量能":"活筹");
     $("strengthDay").textContent="复盘日 "+ctx.day+" · "+(ctx.verified?"已核验":"历史回放 · 未核验");
-    $("strengthSource").textContent=(ctx.feed==="native"?"原生历史":"v6")+" · "+ctx.version;
+    $("strengthSource").textContent=(ctx.feed==="native"?"历史行情":"旧版回放 · v6")+" · "+ctx.version;
     pivot.replaceChildren(new Option("不分段",""),...ctx.days.filter(d=>ctx.start<d&&d<ctx.end).map(d=>new Option(d,d)));
     pivot.value=saved?.pivot||"";
+    // Pre-exclusion lists can only be restored verbatim. Any interactive scan starts fresh.
+    const legacy=restore===true && saved?.universe==="legacy";
+    dialog.inert=legacy;
     dialog.showModal();
-    const wanted=code;
-    await fetchRows();
-    if(restore && dialog.open && result) {
-      if(wanted===code && saved.band===activeBand && (saved.pivot||"")===pivot.value &&
+    const wanted=code, original=ctx;
+    await fetchRows(legacy?"legacy":"exST");
+    if(ctx!==original)return;
+    dialog.inert=false;
+    if(restore && dialog.open) {
+      if(result && wanted && wanted===code && saved.band===activeBand && (saved.pivot||"")===pivot.value &&
           flags().length===saved.flags.length && saved.flags.every(key=>flags().includes(key)))confirm();
-      else note("当前区间无法复现原列表。原始证据保留在交易卡中。",true);
+      else if(legacy) {
+        dialog.close();
+        ctx.notify("旧卡原名单无法复现，请回到交易卡核对原始证据。",0);
+      } else if(result) note("当前区间无法复现原列表。原始证据保留在交易卡中。",true);
     }
   }
   function choose(id,value){
@@ -192,7 +201,7 @@
     $("closeStrength").onclick=()=>dialog.close();
     dialog.addEventListener("close",()=>{request++;});
     $("strengthApply").onclick=confirm;
-    pivot.onchange=fetchRows;cross.onchange=stocks;
+    pivot.onchange=()=>fetchRows();cross.onchange=stocks;
     $("strengthSectorOrder").onchange=sectors;$("strengthStockOrder").onchange=stocks;
     for(const gate of gates)gate.onclick=()=>{pressed(gate,gate.getAttribute("aria-pressed")!=="true");sectors();};
     for(const [id,key] of [["strengthSectors","industry"],["strengthStocks","candidate"]]) {

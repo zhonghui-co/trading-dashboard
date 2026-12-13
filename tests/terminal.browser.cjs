@@ -49,8 +49,11 @@ const server = spawn(
       text = (s) => $(s).innerText(),
       row = (s, name) => $(s).filter({ hasText: name });
     const go = async (day) => {
-      await $("#day").selectOption(day);
-      await p.waitForFunction((d) => !document.querySelector("#desk").inert && location.search.includes(d), day);
+      await click("#locateDay");
+      await $("#jump").fill(day);
+      await click("#setReplayDay");
+      await p.waitForFunction(d => !document.querySelector("#desk").inert &&
+        document.querySelector("#day").value === d && new URLSearchParams(location.search).get("day") === d, day);
     };
     const ready = async () => {
       await p.waitForFunction(
@@ -80,6 +83,8 @@ const server = spawn(
     console.log("首屏", density);
     assert.ok(density[0] >= 25 && density[1] >= 18);
     assert.deepEqual(density.slice(2), [1366, 768]);
+    assert.equal(await $("#feed").count(), 0);
+    assert.equal(await $("#exitReplay").isVisible(), true);
     assert.equal(await $(".listrow").count(), 125);
     assert.equal(await $(".member").count(), 160);
     assert.match(await text("#marketGain"), /5.33/);
@@ -104,26 +109,78 @@ const server = spawn(
     };
     assert.match(await text("#range"), /100 根/);
     await zoom(60,120);
+    // Verify all pairs, and single-chart toggles in both directions.
+    const layers = ["market", "sector", "stock"];
+    const visible = () => $(".chartunit:visible canvas").evaluateAll(nodes => nodes.map(x => x.id.replace("Canvas","")));
+    const graphState = () => p.evaluate(() => ["day","start","end","stockCode","pin","range"].map(id => {
+      const el = document.getElementById(id);
+      return el.value || el.textContent;
+    }));
+    await $("#stockCanvas").focus();
+    await p.keyboard.press("ArrowLeft");
+    await p.keyboard.press("p");
+    await p.waitForFunction(() => document.querySelector("#pin").textContent.includes("06-23"));
+    const baseline = await graphState();
+    for (const layer of layers) {
+      await click("[data-layer=" + layer + "]");
+      assert.deepEqual(await visible(), layers.filter(k => k !== layer));
+      assert.deepEqual(await graphState(), baseline);
+      assert.equal(await $("[data-layer="+layer+"]").getAttribute("aria-pressed"), "false");
+      await click("#restoreCharts");
+    }
+    await click("[data-layer=market]");
+    await click("[data-layer=sector]");
+    assert.ok(await $("[data-layer=stock]").isDisabled());
+    await click("#restoreCharts");
+    await click("#pin");
+    for (const layer of layers) {
+      const canvas = $("#"+layer+"Canvas");
+      await canvas.dblclick();
+      assert.deepEqual(await visible(), [layer]);
+      assert.ok((await canvas.boundingBox()).height > 520);
+      await canvas.dblclick();
+      assert.deepEqual(await visible(), layers);
+      assert.deepEqual((await graphState()).slice(0,4), baseline.slice(0,4));
+    }
+    await click("[data-layer=market]");
+    await $("#sectorCanvas").dblclick();
+    assert.deepEqual(await visible(), ["sector"]);
+    await $("#sectorCanvas").dblclick();
+    assert.deepEqual(await visible(), layers);
+    assert.equal(new URL(p.url()).searchParams.has("charts"),false);
+    await $("#stockCanvas").click({position:{x:110,y:40}});
+    // Cursor labels paint on the next animation frame. The previous
+    // double-click at the centre may also have left a valid date.
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const picked=await text("#cursorDay");
+    assert.ok(picked.endsWith((await text("#range")).slice(-5)));
+    await $("#marketCanvas").hover({position:{x:340,y:35}});
+    await p.waitForFunction(day=>!document.querySelector("#range").textContent.endsWith(day),picked.slice(-5));
+    assert.equal(await text("#cursorDay"),picked);
     await zoom(-60,100);
     assert.equal(await text("#members"), order);
     await click("[data-stock-sort=changePct]");
-    assert.equal(await $("#members").evaluate((el) => el.scrollTop), 0);
-    assert.match(await text("#memberFoot"), /#160/);
+    assert.ok(await $("#members").evaluate(list => {
+      const row = list.querySelector("[aria-selected=true]").getBoundingClientRect();
+      return row.top >= list.querySelector(".memberhead").getBoundingClientRect().bottom &&
+        row.bottom <= list.getBoundingClientRect().bottom + 1;
+    }), "排序后当前股应在列表内完整可见");
+    assert.match(await text("#memberPosition"), /160\//);
     await click("[data-stock-sort=ret]");
     await $("#stockSearch").fill("芯导科技");
     await $("#stockSearch").press("Enter");
     await click("button[data-tab=b1]");
-    await row(".listrow", "半导体").click();
+    await row(".listrow", "半导体").locator("[data-pattern=B1]").click();
     assert.equal(await $(".member").count(), 1);
     await click("button[data-tab=sector]");
     assert.equal(await $("#stockSearch").inputValue(), "芯导科技");
     await $("#stockSearch").fill("");
     await click("button[data-tab=b1]");
-    await row(".listrow", "小金属").click();
+    await row(".listrow", "小金属").locator("[data-pattern=B1]").click();
     assert.equal(await $(".member").count(), 11);
     assert.ok((await $(".member").allInnerTexts()).every((t) => t.includes("B1")));
     await p.keyboard.press("ArrowDown");
-    await row(".listrow", "小金属").click();
+    await row(".listrow", "小金属").locator("[data-pattern=B1]").click();
     await click("button[data-tab=sector]");
     await row(".listrow", "半导体").click();
     await click("[data-filter=缩量]");
@@ -153,7 +210,15 @@ const server = spawn(
     await p.keyboard.press("ArrowLeft");
     await p.waitForFunction(() => document.querySelector("#regime").textContent.includes("空"));
     assert.match(await text("#marketTape"), /多/);
-    await go("2026-12-08");
+    await click("#cursorDay");
+    await p.waitForFunction(() => document.querySelector("#day").value === "2025-06-24" && !document.querySelector("#desk").inert);
+    // The previous release has no stock tape on 12-08, while the v6 aggregate still exists.
+    await p.goto(origin + "/?feed=v6&day=2026-12-08&release=20261207-beb57849");
+    await p.waitForSelector("[data-backday]");
+    await click("#locateDay");
+    assert.match(await $('#dateDays [data-date="2026-12-08"]').getAttribute("title"), /仅聚合/);
+    assert.ok(await $("#dateLegend span").isVisible());
+    await p.keyboard.press("Escape");
     await click("button[data-tab=flow]");
     const comm = await row(".listrow", "通信设备").innerText();
     assert.match(comm, /32\.77/);
@@ -198,22 +263,47 @@ const server = spawn(
     await ready();
     assert.equal(await text("#stockCode"), "300175.SZ");
     assert.ok(await $("#makeCase").isDisabled());
-    await click("#star");
-    await p.waitForFunction(()=>TradingWorkspace.status().state==="ready");
+    assert.ok(await $("#star").isDisabled());
+    await click("#track");
+    await $("#researchEditor [name=group]").selectOption("自选");
+    await click("#researchEditor [type=submit]");
+    assert.match(await text("#researchEditor output"), /风险警示/);
+    await click("#researchEditor [data-cancel]");
+    // An older saved member may now be ST. Seed the isolated journal to verify historical access.
+    await p.evaluate(() => new Promise((resolve, reject) => {
+      const day = "2025-06-24", code = "300175.SZ";
+      const sector = window.terminalSearch.current(day).sectors.find(s => s.stocks.some(x => x.code === code));
+      const stock = sector.stocks.find(x => x.code === code);
+      TradingWorkspace.write("practice", day, "entries", {
+        day, code, id:crypto.randomUUID(), saved:Date.now(), name:stock.name,
+        group:"自选", kind:"member", sectorId:sector.id, sectorName:sector.name,
+      }, () => resolve(), reject);
+    }));
     await click("#research");
-    await $("#researchPool [data-rp=chart]").last().click();
+    await $('#researchPool [data-member="300175.SZ"] [data-rp=chart]').click();
     assert.equal(await $("#scope").inputValue(), "group:自选");
-    assert.equal(await $(".member").count(), 2);
+    const watch = await p.evaluate(() => {
+      const snap = window.terminalSearch.current("2025-06-24");
+      return snap.sectors.flatMap(s=>s.stocks).find(x => x.code === "300175.SZ");
+    });
+    assert.equal(await $(".member").count(), watch.riskName ? 1 : 2);
+    assert.equal(await text("#stockCode"), "300175.SZ");
     await p.goto(origin + "/?day=2025-06-22");
     await ready();
     assert.equal(await $("#day").inputValue(), "2025-06-20");
     await p.goto(origin + "/?feed=v6&day=2009-12-30");
     await p.waitForFunction(() => document.querySelector("#loadError").textContent.includes("无可回放"));
     assert.equal(await $(".member").count(), 0);
-    await p.goto(origin);
+    // Bare launch is now the verified overview. This flow exercises the original L2 quote workspace.
+    await p.goto(origin + "/?feed=native");
     await ready();
-    assert.equal(await $("#day").inputValue(), "2026-12-07");
-    assert.equal(await $("#feed").inputValue(), "native");
+    const cal = await (await p.request.get(origin + "/terminal/api/calendar?feed=native")).json();
+    assert.equal(await $("#day").inputValue(), cal.latestQuoted || cal.latestFull || cal.latest);
+    assert.equal(new URL(p.url()).searchParams.get("feed"), "native");
+    assert.equal(await $("#exitReplay").isVisible(), false);
+    assert.equal(await $("#feed").count(), 0);
+    await go("2026-12-07");
+    await ready();
     assert.equal(await $(".listrow").count(),131);
     const nativeSize = await read();
     assert.deepEqual(nativeSize.slice(2), [1366,768]);
@@ -223,32 +313,65 @@ const server = spawn(
     await p.keyboard.press("Enter");
     await p.waitForFunction(()=>document.querySelector("#stockCode").textContent==="000158.SZ");
     await ready();
-    assert.match(await text(".listrow[aria-selected=true]"),/37.40[\s\S]*-2.49[\s\S]*14.8/);
+    const sector = await p.evaluate(() => window.terminalSearch.current("2026-12-07").sectors.find(s => s.id === "801103.SI"));
+    assert.ok(sector.stocks.some(x => x.riskName));
+    const normal = sector.stocks.filter(x => !x.riskName);
+    const members = () => $(".member").evaluateAll(rows=>rows.map(x=>x.dataset.stock));
+    assert.deepEqual((await members()).sort(), normal.map(x=>x.code).sort());
+    assert.ok((await text(".listrow[aria-selected=true]")).includes(sector.gain.toFixed(2)));
+    assert.ok((await text(".listrow[aria-selected=true]")).includes(sector.price.toFixed(2)));
+    const risk = sector.stocks.find(x=>x.riskName);
+    await click("#openLocator");
+    await $("#locatorDialog input").fill(risk.name);
+    assert.ok(!(await text("#locatorResults")).includes(risk.code));
+    await $("#locatorDialog input").fill(risk.code);
+    assert.match(await text("#locatorResults"), /仅查历史/);
+    await p.keyboard.press("Enter");
+    assert.equal(await text("#stockCode"),risk.code);
+    assert.ok(await $("#makeCase").isDisabled());
+    await p.keyboard.press("ArrowDown");
+    assert.ok(normal.some(x=>x.code===new URL(p.url()).searchParams.get("code")));
+    await click('[data-stock="000158.SZ"]');
     await click("button[data-tab=trend]");
-    assert.match(await text("#listFoot"),/18\/122.*15\/122/);
-    assert.equal(await $(".member").count(),18);
+    assert.ok((await text("#listFoot")).includes(sector.trend+"/"+sector.trendValid));
+    assert.match(await $(".listrow[aria-selected=true] .day-strip").getAttribute("title"),/20 日白线高于黄线.*0～100%/);
+    assert.equal(await $(".member").count(), normal.filter(x=>x.white!=null && x.yellow!=null && x.white>x.yellow).length);
     await click("button[data-tab=b1]");
-    assert.match(await text("#listFoot"),/2\/112.*2\/82/);
+    assert.ok((await text("#listFoot")).includes("2/"+sector.b1Valid));
+    assert.match(await text("[data-sector-sort=b1]"), /B1/);
+    assert.match(await $("[data-sector-sort=b1]").getAttribute("title"), /具备 B1 判断条件/);
     assert.equal(await $(".member").count(),2);
-    assert.equal(await $(".member:first-of-type > span:first-child").innerText(),"119");
+    assert.equal(await $(".member:first-of-type > span:first-child").innerText(),
+      String(Math.min(...normal.filter(x=>x.signals.includes("B1")).map(x=>x.industryRank))));
     await click("button[data-tab=width]");
     await click('.listrow[aria-selected=true] [data-drill="区间涨"]');
-    assert.equal(await $(".member").count(),38);
+    assert.match(await $(".listrow[aria-selected=true] .day-strip").getAttribute("title"),/当日上涨家数/);
+    assert.deepEqual((await members()).sort(), normal.filter(x=>x.ret>0).map(x=>x.code).sort());
+    assert.match(await text("#breadth"),/风险警示 .*无报价 0/);
     await click('[data-filter="全部"]');
     await click("button[data-tab=flow]");
     assert.equal(await $(".listrow[aria-selected=true] .day-strip i").count(),5);
     await click("#sectorFlows");
-    await p.waitForFunction(()=>document.querySelector("#sectorRead").textContent.includes("-32.89"));
+    await p.waitForFunction(value=>document.querySelector("#sectorRead").textContent.includes(value),sector.recent.at(-1).flow.toFixed(2));
+    assert.equal(await $("[data-indicator=bbi]").count(),0);
+    assert.equal(await $("#signals").getAttribute("aria-pressed"),"true");
+    assert.equal(await $("#b3Candidate").count(),0);
     await $("#mainLine").selectOption("ma");
-    for (const key of ["needle","brick","bbi"]) {
+    for (const key of ["needle","brick"]) {
       await click('[data-indicator="'+key+'"]');
       await p.waitForFunction(k=>document.querySelector('[data-indicator="'+k+'"]').getAttribute("aria-pressed")==="true",key);
+      assert.equal(await $("#mainLine").inputValue(),"ma");
     }
-    await p.waitForFunction(()=>document.querySelector("#stockRead").textContent.includes("19.04"));
+    await $("#mainLine").selectOption("zx");
+    await p.waitForFunction(()=>document.querySelector("#stockRead").textContent.includes("BBI 19.04 +24.58%"));
+    assert.match(await text("#stockRead"),/砖值/);
+    await click("#signals");
+    assert.equal(await $("#signals").getAttribute("aria-pressed"),"false");
     await click("#splitView");
     await $("#pivot").selectOption("2026-12-03");
     await p.waitForFunction(()=>document.querySelector("#splitRows").textContent.includes("常山北明"));
-    assert.match(await text("#splitRows"),/37.40%[\s\S]*-2.49%[\s\S]*41.19%/);
+    const split=await text("#splitRows");
+    for (const value of [sector.gain,sector.price,41.19]) assert.ok(split.includes(value.toFixed(2)+"%"));
     await click("#pinPivot");
     await p.waitForFunction(()=>document.querySelector("#pin").textContent.includes("12-03"));
     assert.equal(await $("#start").inputValue(),"2026-11-30");
@@ -256,7 +379,7 @@ const server = spawn(
     assert.match(await text("#dateQuality"), /5221.*停牌 3.*未核实 0/);
     assert.match(await text("#dateScope"), /1990-12-19/);
     await $("#jump").fill("2000-01-04");
-    await click("#dateForm .primary");
+    await click("#setReplayDay");
     await p.waitForFunction(()=>location.search.includes("2000-01-04")&&!document.querySelector("#desk").inert);
     await ready();
     assert.match(await text("#quality"),/待核 4/);
@@ -280,15 +403,48 @@ const server = spawn(
     await p.waitForURL("**/desk?*#cases");
     await click("#replay-terminal");
     await ready();
-    assert.equal(await $("#feed").inputValue(), "native");
+    assert.equal(new URL(p.url()).searchParams.get("feed"), "native");
     assert.match(await text("#marketTape"),/12488.38/);
-    await $("#feed").selectOption("v6");
-    await p.waitForURL("**/?*feed=v6*");
+    assert.equal(await $("#signals").getAttribute("aria-pressed"),"false");
+    assert.equal(new URL(p.url()).searchParams.has("b3"),false);
+    assert.equal(await $("[data-indicator=brick]").getAttribute("aria-pressed"),"true");
+    await p.goto(origin+"/?feed=native&day=2026-12-07&start=2026-11-30&end=2026-12-07&code=000158.SZ&mainLine=ma&indicator=bbi");
+    await ready();
+    await p.waitForFunction(()=>document.querySelector("#stockRead").textContent.includes("BBI 19.04 +24.58%"));
+    assert.equal(await $("#mainLine").inputValue(),"zx");
+    assert.equal(await $("[data-indicator=volume]").getAttribute("aria-pressed"),"true");
+    assert.equal(await $("#start").inputValue(),"2026-11-30");
+    assert.equal(await $("#end").inputValue(),"2026-12-07");
+    for (const width of [1366,1280,1000,390,360]) {
+      await p.setViewportSize({width,height:768});
+      for (const selector of [".stock-chart .chart-title","#stockRead"])
+        assert.equal(await $(selector).evaluate(n=>n.scrollWidth-n.clientWidth),0,selector+" at "+width);
+    }
+    await p.setViewportSize({width:1366,height:768});
+    for (const code of ["600801.SH","000333.SZ"]) {
+      await p.goto(origin+"/?feed=native&day=2026-12-07&release=20261211-3edaf725&b3=1&code="+code);
+      await ready();
+      await p.waitForFunction(()=>document.querySelector("#stockCanvas").title.includes("复盘日选股口径"));
+      assert.equal(new URL(p.url()).searchParams.has("b3"),false);
+      assert.equal(await $("#b3Candidate").count(),0);
+      const title = await $("#stockCanvas").getAttribute("title");
+      assert.doesNotMatch(title,/B3/);
+      if (code==="600801.SH") {
+        assert.match(title,/B2·首砖/);
+        await click("#signals");
+        await p.waitForFunction(()=>!document.querySelector("#stockCanvas").title.includes("B2·首砖"));
+      }
+    }
+    await p.goto(origin + "/?feed=v6&day=2025-06-24&code=688230.SH");
     await ready();
     assert.match(await text("#marketTape"),/12462.69/);
+    await click("#exitReplay");
+    await p.waitForURL("**/?*feed=native*");
+    await ready();
+    assert.match(await text("#marketTape"),/12488.38/);
     assert.equal(await text("#stockCode"),"688230.SH");
     assert.deepEqual(errs, []);
-    console.log("通过原生历史、v6 切换、跨年回放、两种交易卡图证及行情终端交互回归");
+    console.log("通过联动图表、日常选股、旧链接回放、跨年回放与交易卡回证");
   } finally {
     server.kill();
     if (browser) await browser.close();

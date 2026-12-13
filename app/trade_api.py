@@ -88,13 +88,22 @@ def post(path, payload, ledger):
     if path == "/trade/cases":
         if kind != "observe" or not isinstance(data.get("code"), str):
             raise ValueError("新建交易卡需要当日的证券代码与观察依据。")
-        evidence = opportunity.freeze(day, data["code"])
+        # The headline sector, stock benchmark and terminal tape must all
+        # describe the same membership. Old cards and discovery use L2.
+        terminal = data.get("terminal")
+        level = terminal.get("level", "L2") if isinstance(terminal, dict) else "L2"
+        if level != "L2" and data.get("screen") is not None:
+            raise ValueError("联合筛选依据仅适用申万二级。")
+        evidence = opportunity.freeze(day, data["code"], level=level)
         if data.get("sourceVersion") and data["sourceVersion"] != evidence.get("version"):
             raise lifecycle.Conflict("行情版本已更新，请重新核对个股图证。")
         stock = evidence["stock"]
-        if data.get("terminal") is not None:
+        if terminal is not None:
             from app import terminal_api
-            evidence["terminal"] = terminal_api.freeze(day, stock["code"], data["terminal"], evidence.get("version"))
+            reading = terminal_api.freeze(day, stock["code"], terminal, evidence.get("version"))
+            if level == "L1" and (stock["sectorId"] or terminal_api.UNCLASSIFIED) != reading["sectorId"]:
+                raise ValueError("一级行业归属不一致，请重新核对。")
+            evidence["terminal"] = reading
         if data.get("screen") is not None:
             evidence["screen"] = discovery.freeze(day, stock["code"], data["screen"])
             if evidence["screen"]["version"] != evidence["version"]:

@@ -1,0 +1,56 @@
+#linked {
+  display:flex; flex-direction:column; container-type:inline-size;
+  min-height:0; min-width:0; overflow:hidden; background:var(--surface);
+}
+#linked [hidden] { display:none !important }
+#linked .lc-plot {
+  display:flex; flex-direction:column; flex:1 1 0; min-width:0; min-height:0;
+  border-top:1px solid var(--rule);
+}
+#linked [data-plot=stock] { flex-grow:1.65 }
+#linked .lc-canvas { position:relative; flex:1 1 0; min-width:0; min-height:0; overflow:hidden }
+#linked canvas {
+  position:absolute; inset:0; display:block; width:100%; height:100%;
+  outline:none; cursor:crosshair; touch-action:none;
+}
+#linked canvas.tc-dragging { cursor:grabbing }
+#linked :is(canvas,button):focus-visible { outline:1px solid var(--cyan); outline-offset:-1px }
+#linked :is(.lc-tools,.lc-data,.lc-studies) {
+  display:flex; align-items:center; flex:none; white-space:nowrap;
+  height:26px; padding:0 6px; gap:4px; background:var(--summary);
+}
+#linked .lc-tools { height:28px; background:var(--header) }
+#linked button {
+  font:inherit; font-size:12px; line-height:18px; height:21px; padding:0 6px;
+  white-space:nowrap; border:1px solid var(--rule); border-radius:2px;
+  background:var(--surface); color:var(--dim); cursor:pointer;
+}
+#linked button[aria-pressed=true] { color:var(--cyan); background:var(--selected); border-color:#38688f }
+#linked button:enabled:hover { border-color:var(--cyan); color:var(--white) }
+#linked button:disabled { cursor:default }
+#linked button[data-layout]:disabled { opacity:.5 }
+#linked time { margin-left:auto; font:12px var(--num); color:var(--cyan) }
+#linked time::before { content:"光标 "; color:var(--dim) }
+#linked :is(.lc-size,.lc-multi) { margin:0 4px; font:11px var(--num); color:var(--dim) }
+#linked .lc-data { font:12px var(--num); gap:7px; height:23px; color:var(--white) }
+#linked .lc-data strong { font-family:"PingFang SC","Microsoft YaHei",sans-serif; font-size:13px }
+#linked .lc-status { color:var(--gold) }
+#linked :is(.lc-status,.lc-close,.lc-ohl) { overflow:hidden; text-overflow:ellipsis }
+#linked .lc-ohl { color:var(--dim); margin-left:auto; white-space:pre }
+#linked .lc-up { color:var(--up) }
+#linked .lc-down { color:var(--down) }
+#linked .lc-studies { background:var(--stripe) }
+@container (max-width:520px) {
+  #linked .lc-data { gap:4px; font-size:11px }
+  #linked button { padding:0 4px }
+}
+@container (max-width:445px) {
+  #linked .lc-ohl { display:none }
+  #linked .lc-close { margin-left:auto }
+}
+@container (max-width:410px) {
+  #linked :is(.lc-tools,.lc-data,.lc-studies) { padding:0 4px; gap:3px }
+  #linked button { font-size:11px; padding:0 3px }
+  #linked time::before { content:none }
+  #linked :is(.lc-size,.lc-multi) { margin:0 1px }
+}

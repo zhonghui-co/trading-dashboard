@@ -21,7 +21,7 @@ from workbench.service import WorkbenchHandler, current
 
 ROOT = Path(__file__).resolve().parent
 TERMINAL_ASSETS = {
-    f"/ui/{asset}.{ext}" for asset in ("terminal", "terminal-search", "charts", "research-pool", "chart-tools", "navigation")
+    f"/ui/{asset}.{ext}" for asset in ("terminal", "terminal-search", "quote-board", "overview", "overview-stocks", "stock-chart", "overview-model", "overview-quality", "charts", "research-pool", "watchlist", "chart-tools", "navigation")
     for ext in ("js", "css")
 }
 
@@ -150,7 +150,7 @@ class Handler(WorkbenchHandler):
                 return self.file(ROOT, "ui/desk.html")
             if path in {"/journal", "/journal/"}:
                 return self.file(ROOT, "ui/index.html")
-            if path in TERMINAL_ASSETS or path in {"/ui/theme.css", "/ui/workspace.js", "/ui/strength.js", "/ui/strength.css"}:
+            if path in TERMINAL_ASSETS or path in {"/ui/theme.css", "/ui/workspace.js", "/ui/terminal-history.js", "/ui/strength.js", "/ui/strength.css"}:
                 return self.file(ROOT, path[1:])
             if path in {"/ui/app.js", "/ui/style.css", "/ui/desk.js", "/ui/desk-research.js", "/ui/desk.css", "/ui/discovery.js", "/ui/discovery.css", "/knowledge/rules.json", "/knowledge/sources.json"}:
                 return self.file(ROOT, path[1:])

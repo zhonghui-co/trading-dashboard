@@ -132,6 +132,8 @@ class ResearchViews(unittest.TestCase):
     def test_freeze_requires_dated_quote_and_keeps_market_sector_stock(self):
         with self.assertRaises(ValueError):
             research.freeze("2026-06-04", "600001.SH")
+        with self.assertRaises(ValueError):
+            research.freeze("2026-06-03", "600002.SH")  # ST乙 on the review day.
         with patch.object(research, "detail", return_value={"bars":[{"day":"2026-06-03","c":11}],"priceBasis":"前复权","activity":{},"version":"20260603-deafcafe"}):
             record = research.freeze("2026-06-03", "600001.SH")
         self.assertEqual(record["version"], "20260603-deafcafe")

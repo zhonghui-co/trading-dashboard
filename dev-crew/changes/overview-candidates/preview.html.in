@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知行 · 复盘总览试用稿 · 2026-12-11</title>
+<link rel="icon" href="data:,"><style>__CSS__</style></head>
+<body>
+<header class="top">
+  <h1><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>知行</h1>
+  <nav class="routes" aria-label="工作台">
+    <a href="#overview" aria-current="page">总览</a>
+    <a data-route="quote">行情</a><a data-route="watchlist">自选池</a>
+    <a data-route="pool">研究池</a><a data-route="research">机会研究</a>
+    <a data-route="cases">交易卡</a><a data-route="review">复盘归因</a>
+  </nav>
+  <span class="sandbox">独立试用</span>
+  <button id="coverage" aria-haspopup="dialog">✓ 数据已核验</button>
+  <span class="stamp">复盘 <b id="stamp"></b></span>
+  <button id="help" aria-haspopup="dialog">口径与操作 ?</button>
+</header>
+<div class="tape">
+  <div class="market-state"><strong>全 A</strong><div id="modes"></div>
+  <span id="marketInfo"></span></div>
+  <div id="groups" class="seg" aria-label="名单范围"></div>
+  <span id="overlap"></span>
+</div>
+<main id="overview">
+  <section class="sheet industries" aria-label="板块统计">
+    <div class="bar"><h2>板块统计</h2><div id="levels" class="seg">
+      <button data-level="L1">一级</button><button data-level="L2">二级</button></div>
+      <div class="seg end"><button data-table="count">家数</button><button data-table="patterns">定式</button></div>
+    </div>
+    <div class="bar"><input id="industryQuery" placeholder="查行业或代码" aria-label="查行业或代码" autocomplete="off"><button id="marketScope">全市场</button><span id="sectorInfo"></span></div>
+    <div class="table" id="industryTable" role="listbox" tabindex="0" aria-label="行业列表，上下键切换行业"></div>
+    <div class="sheet-foot" id="industryFoot"></div>
+  </section>
+  <section id="linked" aria-label="全 A、行业、个股联动图"></section>
+  <section class="sheet securities" aria-label="疑似买点名单">
+    <div class="bar"><h2 id="stockTitle"></h2><b id="position"></b>
+      <input id="stockQuery" type="search" placeholder="代码 / 名称" aria-label="名单内查股票" autocomplete="off">
+      <button id="expand">展开名单</button>
+    </div>
+    <div class="bar picks"><div class="seg" id="patterns"></div>
+      <label title="复盘日总市值至少 100 亿，市值缺失排除"><input id="cap" type="checkbox">百亿</label>
+      <button id="reset" title="取消行业、名称、定式和市值限制">重置</button>
+    </div>
+    <div class="table" id="stockTable" role="listbox" tabindex="0" aria-label="候选股票列表，上下键翻股"></div>
+    <section id="reasons" aria-label="当前股票信号明细"></section>
+  </section>
+</main>
+<footer><span id="scopeInfo"></span><span class="keys">↑ ↓ 切行业 / 个股　·　图上 ↑ ↓ 缩放　← → 平移　·　双击放大　·　点信号日定位</span>
+<a data-route="quote" id="openQuote">打开完整行情 ↗</a></footer>
+<dialog id="info"><div class="bar"><h2>复盘样本与操作</h2><button id="close" class="end">关闭 Esc</button></div><div class="notes">
+<p id="quality"></p>
+<p><b>今天出现信号</b>　复盘日出现 B1、B2、单针、首砖中的任一项。按当日可观察资格排除风险警示及名称待核股票。</p>
+<p><b>今天待确认</b>　对复盘日前 1～5 个交易日逐日核对。用今天的复权收盘价和每次信号日收盘价比较，至少有一天至今严格上涨才入选。中途涨过而今天已回落到信号价或以下的那次信号不计。缺收盘或无法复权时留空。</p>
+<p><b>板块统计</b>　左表按复盘日申万归属分组，今日和待确认各自按股票去重，合并只计一次。「占比」为当前组股票数除以行业可观察数。「活跃」为当前量能或活筹口径的 5 日变化。切「定式」看每项家数，同股可命中多项。左表保留全市场统计，右侧定式、市值和搜索只限定右表。</p>
+<p><b>翻图</b>　点击行业收窄名单，点「全市场」解除。点股名切换三图，点右下信号日定位。信号日旁的 ✓ 表示该次信号至今上涨。名单中的「信号日」显示最近一次符合筛选且至今上涨的历史日期，右下保留全部明细。「展开名单」看宽表，再按 Esc 返回看图。/ 查股票，焦点在行业时查行业。</p>
+<p><b>原工作台</b>　这是本机固定日期样本。导航中「总览」保持本页，其他入口在新标签打开 8765 端口的工作台，使用练习账本。原有首页未变更。</p>
+</div></dialog>
+<script type="application/json" id="embedded">__SAMPLE__</script>
+<script>__JS__</script>
+</body></html>

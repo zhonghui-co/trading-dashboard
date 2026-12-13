@@ -90,7 +90,11 @@ const server = spawn(
     await waitDesk();
     const embedded=p.frames().find(frame=>frame.url().includes("/desk?"));
     assert.deepEqual(await embedded.evaluate(palette),terminalColors);
-    assert.match(await q("#coverage-note").innerText(),/未通过/);
+    // The sample was an unverified archive at launch and has since been checked.
+    const day = await $("#day").inputValue();
+    const checked = await p.evaluate(day => window.terminalSearch.current(day).verified, day);
+    if (checked) assert.ok(await q("#coverage-note").isHidden());
+    else assert.match(await q("#coverage-note").innerText(),/未通过/);
     assert.match(await q("#market-summary").innerText(),/当日/);
     assert.match(await q("#market-crosshair").innerText(),/较窗口/);
     const readLayout = () => {

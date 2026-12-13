@@ -1,0 +1,130 @@
+/* Stock review stays within the terminal's existing header and navigation. */
+#ovPicks {display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
+#pickStatus {grid-row:1;color:var(--gold);padding:4px 9px;background:#201b13}
+#pickPanels {grid-row:2}
+#pickMessage {position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:10px;background:var(--bg);color:var(--dim)}
+#ovPicks :is(button,input,select){height:23px;min-width:0;line-height:1.2;border-radius:2px;white-space:nowrap}
+#ovPicks button[aria-pressed=true] {background:var(--selected);border-color:#387aa1;color:#bdeaff}
+#ovPicks button.pk-limited b::after {content:"*";color:var(--gold)}
+#pickGroups, #ovPicks :is(.pk-filters,.pk-filters label,.pk-ticker,.pk-read,.pk-foot,.pk-toolbar), #pickStudies,#pickSignals{display:flex;align-items:center}
+#ovPicks :is(.pk-ticker,.pk-filters,.pk-row,.pk-read,.pk-foot,.pk-toolbar) {white-space:nowrap}
+#ovPicks .pk-caption {margin-left:8px;color:var(--muted)}
+#ovPicks #pickCap {width:14px;height:14px}
+#ovPicks .pk-ticker h2 {font-size:17px}
+#ovPicks #pickQuote {background:none;border:none;color:var(--cyan)}
+#ovPicks .pk-row .up, #ovPicks .up {color:var(--up)}
+#ovPicks .pk-row .down, #ovPicks .down {color:var(--down)}
+#overview [data-ov-board]{color:var(--cyan);padding:1px 6px}
+#overview .ov-regimes{display:flex;gap:10px;align-items:center}
+#overview .ov-regimes .up{color:var(--up)}
+#overview .ov-regimes .down{color:var(--down)}
+
+#pickPanels {display:grid;grid-template-columns:clamp(420px,37.4vw,680px) minmax(0,1fr);min-height:0}
+#ovPicks .pk-list, #ovPicks .pk-chart {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;min-height:0;overflow:hidden}
+#ovPicks .pk-list {grid-template-rows:37px 32px minmax(0,1fr) 25px;border-right:1px solid #40516b}
+#ovPicks .pk-chart {grid-template-rows:37px auto 27px minmax(0,1fr) 32px 25px}
+#pickGroups, #ovPicks .pk-ticker {background:#101b2d;border-bottom:1px solid var(--rule)}
+#pickGroups {padding:0 6px;gap:3px}
+#pickGroups button {flex:1;height:27px;font-size:13px}
+#pickGroups b {margin-left:4px;font:600 14px var(--num);color:var(--cyan)}
+#ovPicks .pk-filters, #ovPicks .pk-toolbar {background:var(--summary);font-size:12px;gap:8px;padding:0 7px}
+#ovPicks .pk-filters {border-bottom:1px solid var(--rule)}
+#ovPicks .pk-filters label {gap:3px}
+#pickCap {margin:0}
+#pickQuery {flex:1;background:#060c14;width:130px}
+#pickPattern {min-width:105px}
+#pickList {min-height:0;min-width:0;overflow:auto;scroll-padding-top:25px}
+#ovPicks .pk-row {display:grid;grid-template-columns:var(--cols);gap:4px;padding:0 7px;height:23px;align-items:center;cursor:pointer;font:12.5px var(--num);text-align:right;border-bottom:1px solid #182131}
+#ovPicks .pk-row>* {min-width:0;overflow:hidden;text-overflow:ellipsis}
+#ovPicks .pk-row>:first-child, #ovPicks .pk-row>:nth-child(2) {text-align:left}
+#ovPicks .pk-row[role=option]:nth-child(odd) {background:var(--stripe)}
+#ovPicks .pk-row[role=option]:hover {background:#142239}
+#ovPicks .pk-row[aria-selected=true] {background:var(--selected)!important;box-shadow:inset 3px 0 var(--cyan);color:var(--white)}
+#ovPicks .pk-head {height:25px;position:sticky;top:0;z-index:1;background:#182537;color:var(--dim);cursor:default}
+#ovPicks .pk-head button {background:transparent;border:0;padding:0;text-align:inherit;font:12px "PingFang SC",sans-serif;color:inherit}
+#ovPicks .pk-head button.pk-chosen {color:var(--cyan)}
+#ovPicks .pk-head button:hover {text-decoration:underline}
+#ovPicks .pk-row strong {font:500 13px "PingFang SC",sans-serif}
+#ovPicks .pk-row em {font:500 11px "PingFang SC",sans-serif;color:var(--gold);margin-left:4px}
+#ovPicks .pk-row .pk-number {color:var(--muted);font-size:12px}
+#ovPicks .pk-row .pk-sector {font-family:"PingFang SC",sans-serif;color:#bbcde2;font-size:12px}
+#ovPicks .pk-empty {padding:30px 10px;text-align:center;color:var(--dim)}
+#ovPicks .pk-foot {background:var(--header);border-top:1px solid var(--rule);padding:0 8px;justify-content:space-between;gap:12px;font-size:11.5px;color:var(--dim)}
+#pickPosition {color:var(--cyan)}
+#ovPicks .pk-ticker {gap:10px;padding:0 10px}
+#ovPicks .pk-ticker h2 {font-size:18px}
+#pickCode, #pickIndustry {color:var(--dim)}
+#pickClose, #pickChange {font:600 16px var(--num)}
+#pickQuote {margin-left:auto;font-size:12px}
+#pickSignals {background:#09111d;gap:4px;padding:4px 7px;min-height:32px;flex-wrap:wrap;border-bottom:1px solid #263144}
+#pickSignals button {background:#101e30;display:flex;align-items:center;gap:5px;padding:0 6px;font:12px var(--num);border-color:#2b3c53}
+#pickSignals button:hover {background:#20334c}
+#pickSignals button[aria-pressed=true] {background:#2f2815;border-color:#cda047}
+#pickSignals time {color:#abdcff}
+#pickSignals b {color:var(--gold);font:500 11.5px "PingFang SC",sans-serif}
+#ovPicks .pk-read {gap:11px;padding:0 8px;font:12px var(--num);border-bottom:1px solid #1e293b}
+#pickDay {color:var(--cyan)}
+#pickOhlc {white-space:pre;color:var(--text)}
+#pickReading {color:var(--dim);margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+#pickPlot {min-height:0;min-width:0;position:relative;background:#000}
+#ovPicks canvas {position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none;display:block}
+#ovPicks canvas.tc-dragging {cursor:grabbing}
+#ovPicks .pk-toolbar {border-top:1px solid var(--rule);gap:4px}
+#pickStudies {gap:3px;margin-left:6px}
+#pickRange {margin-left:auto;color:var(--dim);font:11.5px var(--num)}
+@media(max-width:1200px){
+#ovPicks .pk-row {font-size:12px;padding-inline:5px;gap:3px}
+#ovPicks .pk-row strong {font-size:12.5px}
+#ovPicks .pk-row em {font-size:10.5px;margin-left:3px}
+#ovPicks .pk-head button {font-size:11px}
+#ovPicks .pk-keys {display:none}
+#pickSignals button {padding-inline:4px;font-size:11px}
+#ovPicks .pk-toolbar button {font-size:11px;padding:0 4px}
+#pickRange {font-size:11px}
+
+}
+@media(max-width:1060px){
+#ovPicks .pk-ticker {gap:7px}
+#ovPicks .pk-row .pk-number {font-size:11.5px}
+#ovPicks .pk-row .pk-sector {font-size:11.5px}
+#pickReading {display:none}
+}
+@media(max-width:999px){
+#pickPanels {display:flex;flex-direction:column}
+#ovPicks .pk-list {height:40vh;min-height:260px;border-right:none}
+#ovPicks .pk-chart {height:60vh;min-height:380px}
+#ovPicks .pk-row {min-width:395px}
+#ovPicks .pk-ticker {gap:6px}
+#ovPicks .pk-toolbar {overflow-x:auto}
+#ovPicks .pk-toolbar button {flex:none}
+}
+@media(max-width:530px){
+#pickIndustry {display:none}
+#pickGroups button {font-size:12px;padding-inline:3px}
+#ovPicks .pk-filters {gap:4px}
+#ovPicks .pk-filters #pickQuery {min-width:50px}
+#pickCap {width:13px;height:13px}
+#ovPicks .pk-row {min-width:0;font-size:11px;gap:2px;padding:0 3px}
+#ovPicks .pk-row .pk-number, #ovPicks .pk-row .pk-sector, #ovPicks .pk-head button {font-size:10px}
+#ovPicks .pk-row strong {font-size:11px}
+#ovPicks .pk-row em {font-size:10px}
+#ovPicks .pk-row>:nth-child(3) {display:none}
+#ovPicks .pk-row {grid-template-columns:1.1fr 2.5fr 1.15fr 1.4fr 1.55fr}
+#ovPicks .pk-list:has([data-sort="rise"]) .pk-row {grid-template-columns:1.05fr 2.3fr 1.03fr 1.3fr 1fr 1.35fr}
+#pickCode {font-size:11px}
+#pickClose, #pickChange, #ovPicks .pk-ticker h2 {font-size:14px}
+#ovPicks .pk-read {gap:6px;font-size:11px}
+#pickOhlc {letter-spacing:-.4px}
+#pickRange {display:none}
+#ovPicks .pk-foot {font-size:11px}
+#ovPicks .pk-foot span {overflow:hidden;text-overflow:ellipsis}
+}
+
+@media(max-width:1120px) {
+  #overview .ov-regimes{gap:6px}
+  #ovPicks .pk-caption {display:none}
+}
+@media(max-width:999px) {
+  #ovPicks .pk-chart{min-height:510px}
+  #ovPicks .pk-toolbar{overflow-x:auto}
+}

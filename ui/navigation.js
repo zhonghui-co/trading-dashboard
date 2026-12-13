@@ -130,7 +130,7 @@
     }
     const times = [
       ["最近核验通过", iso(job.verifiedDay) || "暂无"],
-      ["原生历史截至", iso(job.archiveDay) || "暂无"],
+      ["历史行情截至", iso(job.archiveDay) || "暂无"],
       ["最近检查", clock(job.checkedAt)],
       ["下次检查", clock(job.nextCheck)],
     ];
@@ -152,18 +152,13 @@
     set($("stage").querySelector("span"), info.detail);
     set($("archiveLabel"), info.provenance);
     $("archiveLabel").title = snap?.version || "";
-    $("openLocator").disabled = $("research").disabled = !snap;
-    const list = $("day");
-    let pending = list.firstElementChild;
-    if (pending?.hasAttribute("data-pending") && (info.ready || pending.value !== info.target)) pending.remove();
-    if (!info.ready && info.target && snap && list.firstElementChild?.value < info.target) {
-      pending = new Option(info.target + " · 待核验", info.target);
-      pending.disabled = true;
-      pending.dataset.pending = "";
-      list.prepend(pending);
-    }
-    set($("dateJump"), snap && snap.day < list.querySelector("option:not(:disabled)")?.value ? "复盘" : "当前显示");
+    $("openLocator").disabled = !snap;
+    $("research").setAttribute("aria-disabled", String(!snap));
+    const pending = $("pendingDate");
+    pending.hidden = !snap || info.ready || !(info.target > $("locateDay").dataset.latest);
+    set(pending, pending.hidden ? "" : info.target + " · 待核验");
     if (peek.open && peek.dataset.panel === "progressPanel") updateProgress(info, snap);
+    window.MarketOverview?.status(job);
   }
   async function readStatus(retry = false) {
     if (inFlight) {
@@ -207,9 +202,9 @@
     const params = fromURL();
     params.set("feed", "native");
     params.set("day", info.target);
-    for (const key of ["start", "end", "cursor", "pin", "viewEnd", "version", "release",
-                       "scan", "segPivot", "segBand", "segFlags", "segScope", "segSort"]) params.delete(key);
-    location.assign("/?" + params);
+    for (const key of ["start", "end", "cursor", "pin", "viewEnd", "historyStart", "version", "release",
+                       "scan", "segPivot", "segBand", "segFlags", "segScope", "segSort", "segUniverse"]) params.delete(key);
+    location.assign("/?" + params + (["#overview","#watchlist","#pool"].includes(location.hash) ? location.hash : ""));
   };
   new MutationObserver(renderStatus).observe($("desk"), {attributeFilter: ["inert"]});
   document.addEventListener("visibilitychange", () => { if (!document.hidden) readStatus(); });
@@ -229,8 +224,7 @@
     const day = snapshot()?.day;
     const stamp = day?.replaceAll("-", "");
     $("journalLink").href = day ? "/journal?day=" + day : "/journal";
-    $("v6Link").href = stamp ? "/legacy/index.html?day=" + stamp : "/legacy/";
-    const query = new URLSearchParams({tab: "market", level: "L2"});
+    const query = new URLSearchParams({tab: "market", level: params.get("level") === "L1" ? "L1" : "L2"});
     if (stamp) {
       query.set("day", stamp);
       query.set("through", iso(params.get("viewEnd")).replaceAll("-", "") || stamp);
@@ -358,7 +352,7 @@
       if (!link || event.ctrlKey || event.metaKey || event.shiftKey || link.hash === link.getAttribute("href")) return;
       if (link.id === "back-terminal") {
         event.preventDefault();
-        moduleDialog.close();
+        returnMarket();
       } else if (link.pathname !== "/desk") {
         // A card replay or a source document has its own date and view.
         link.target = "_blank";
@@ -371,16 +365,21 @@
     submitted = false;
     refocus();
   });
-  $("returnMarket").onclick = () => moduleDialog.close();
-  $("moduleSearch").onclick = () => $("openLocator").click();
-  document.addEventListener("terminal:locate", () => {
+  function returnMarket() {
     if (moduleDialog.open) moduleDialog.close();
-  }, true);
+    window.ResearchPool.close();
+  }
+  $("returnMarket").onclick = returnMarket;
+  $("moduleSearch").onclick = () => $("openLocator").click();
+  document.addEventListener("terminal:locate", returnMarket, true);
   moduleDialog.querySelector(".routes").onclick = event => {
     const view = event.target.dataset.module;
-    if (view === "pool" || view === "home") {
+    if (["overview", "watchlist", "pool", "home"].includes(view)) {
       moduleDialog.close();
-      if (view === "pool") $("research").click();
+      if (view === "overview") $("overviewLink").click();
+      else if (view === "watchlist") $("watchlistLink").click();
+      else if (view === "pool") $("research").click();
+      else returnMarket();
     } else if (Object.hasOwn(modules, view)) {
       switchModule(view);
     }
@@ -392,5 +391,8 @@
     const address = new URL(link.href);
     openModule(address.hash.slice(1), address.searchParams.get("case"));
   });
-  $("home").onclick = () => (selectedList || $("members")).focus({preventScroll: true});
+  $("home").onclick = () => {
+    returnMarket();
+    (selectedList || $("members")).focus({preventScroll: true});
+  };
 })();

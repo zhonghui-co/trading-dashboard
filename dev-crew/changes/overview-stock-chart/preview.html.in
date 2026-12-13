@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知行 · 个股总览 · 独立试用</title>
+<link rel="icon" href="data:,"><style>__CSS__</style></head>
+<body>
+<header>
+  <h1><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>知行</h1>
+  <nav aria-label="工作台">
+    <a href="#overview" aria-current="page">总览</a>
+    <a data-route="quote">行情</a><a data-route="watchlist">自选池</a>
+    <a data-route="pool">研究池</a><a data-route="research">机会研究</a>
+    <a data-route="cases">交易卡</a><a data-route="review">复盘归因</a>
+  </nav>
+  <span class="trial">试用</span>
+  <div id="market"><strong>全 A</strong><span id="volume"></span><span id="chips"></span></div>
+  <button id="coverage" aria-haspopup="dialog" title="查看复盘日、核验信息与名单口径"></button>
+</header>
+<main id="overview">
+  <section class="list" aria-label="个股名单">
+    <div id="groups" role="group" aria-label="切换名单">
+      <button data-group="today" title="复盘日出现任一定式">今日信号 <b></b></button>
+      <button data-group="watch" title="此前 1～5 个交易日出现信号，至复盘日收盘仍上涨">待确认 <b></b></button>
+      <button data-group="all">合并去重 <b></b></button>
+    </div>
+    <div class="filters">
+      <input id="query" type="search" aria-label="名单内搜索" placeholder="代码 / 股名 / 行业" autocomplete="off">
+      <select id="pattern" aria-label="筛选定式"></select>
+      <label title="复盘日总市值至少 100 亿元"><input type="checkbox" id="cap">≥100 亿</label>
+      <button id="clear" title="取消搜索、定式和市值筛选">重置</button>
+    </div>
+    <div id="stocks" role="listbox" tabindex="0" aria-label="股票列表，按上下键翻股"></div>
+    <div class="foot"><span id="position"></span><span id="scope"></span></div>
+  </section>
+  <section class="chart" aria-label="个股日 K 线">
+    <div class="ticker"><h2 id="name"></h2><span id="code"></span><b id="close"></b><b id="change"></b>
+      <span id="industry"></span><a data-route="quote" id="detail">看行情 ↗</a></div>
+    <div id="signals" aria-label="逐日信号和涨跌，点击日期定位"></div>
+    <div class="read"><time id="day"></time><span id="ohlc"></span><b id="move"></b><span id="reading"></span></div>
+    <div id="plot"><canvas id="stock" aria-label="个股日 K，滚轮缩放，左右键平移" tabindex="0"></canvas></div>
+    <div class="toolbar">
+      <button id="line" title="切换黄白线加 BBI 或 MA 均线">黄白 + BBI</button>
+      <button id="marks" aria-pressed="true" title="显示或收起图上的定式">定式</button>
+      <div id="studies" role="group" aria-label="副图，可多选" title="副图可多选，单击切换">
+        <button data-study="volume" aria-pressed="true">成交量</button>
+        <button data-study="kdj" aria-pressed="true">KDJ</button>
+        <button data-study="macd" aria-pressed="true">MACD</button>
+        <button data-study="needle" aria-pressed="false">单针</button>
+        <button data-study="brick" aria-pressed="false">红砖</button>
+      </div>
+      <span id="range"></span><button id="reset" title="回到最近 100 根日 K">复位</button>
+    </div>
+    <div class="foot"><span id="quote"></span><span class="keys">↑ ↓ 翻股　← → 平移　滚轮缩放　/ 搜索</span></div>
+  </section>
+</main>
+<dialog id="info">
+  <form method="dialog"><h2>复盘样本</h2><button>关闭</button></form>
+  <p id="quality"></p>
+  <p>今日信号取复盘日命中的 B1、B2、单针或首砖。待确认逐日检查此前 1～5 个交易日，今天的复权收盘价严格高于任一次信号日收盘价就入选。风险警示和名称待核的股票排除，缺少比较价格不判上涨。</p>
+  <p>同一只股票只占一行。待确认按定式筛选时，只计算该定式至今上涨的记录。左表的信号日和至今涨幅取最近一次符合条件的历史信号。右图上方保留全部历史信号，点击日期定位，复盘日不变。</p>
+  <p>复盘和翻图离线可用。导航里的其他页面通过本机 8765 服务在新标签页打开。</p>
+</dialog>
+<script type="application/json" id="embedded">__SAMPLE__</script>
+<script>__JS__</script>
+</body></html>

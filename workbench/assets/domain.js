@@ -176,7 +176,8 @@
         .filter((h) => h.qty > 0),
     };
   }
-  const watchReasons=["B1","B2","B3","单针","红砖","DD","行业强势","其他"];
+  const watchReasons=["B1","B2","单针","红砖","DD","行业强势","其他"];
+  const storedWatchReasons=new Set([...watchReasons,"B3"]);
   function calendarDay(day) {
     if(!dayOK(day))return false;
     const value=day.slice(0,4)+"-"+day.slice(4,6)+"-"+day.slice(6);
@@ -220,7 +221,7 @@
       need(b.watchInfo && typeof b.watchInfo==="object" && !Array.isArray(b.watchInfo),"关注资料格式有误。");
       for(const [code,r] of Object.entries(b.watchInfo))
         need(stockOK(code) && r && calendarDay(r.since) && Array.isArray(r.reasons) &&
-          r.reasons.every(x=>watchReasons.includes(x)) && typeof r.note==="string" &&
+          r.reasons.every(x=>storedWatchReasons.has(x)) && typeof r.note==="string" &&
           (r.reasons.length || r.note.trim()),"关注日期或原因有误。");
     }
     return b;

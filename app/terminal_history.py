@@ -13,10 +13,10 @@ def sessions(version):
     return tuple(d.replace("-", "") for d in _calendar(version))
 
 
-@lru_cache(maxsize=2)
-def sector_names(version):
+@lru_cache(maxsize=4)
+def sector_names(version, level="L2"):
     with review.reader() as db:
-        return dict(db.execute("SELECT id,name FROM sector WHERE level='L2' ORDER BY id"))
+        return dict(db.execute("SELECT id,name FROM sector WHERE level=? ORDER BY id", (level,)))
 
 
 def coverage(db, date):
@@ -35,13 +35,13 @@ def _smooth(value, ema, white):
     return ema, ema if white is None else white + (ema - white) * 2 / 11
 
 
-@lru_cache(maxsize=2)
-def _seeds(version):
+@lru_cache(maxsize=4)
+def _seeds(version, level):
     # Only retain state immediately BEFORE a year. A later reading can never
     # contribute to an earlier white line, even when replaying a short window.
     result = {}
     with review.reader() as db:
-        for sid in ("ALL", *sector_names(version)):
+        for sid in ("ALL", *sector_names(version, level)):
             ea = wa = eb = wb = None
             year = None
             for d, a, b in db.execute("""SELECT day,a,b FROM series WHERE id=? AND day<=?
@@ -55,12 +55,12 @@ def _seeds(version):
 
 
 @lru_cache(maxsize=8)
-def _year(version, year):
+def _year(version, year, level):
     start, end = year + "0101", min(version[:8], year + "1231")
-    seeds = _seeds(version)
+    seeds = _seeds(version, level)
     result = {}
     with review.reader() as db:
-        for sid in ("ALL", *sector_names(version)):
+        for sid in ("ALL", *sector_names(version, level)):
             if (sid, year) not in seeds:
                 continue
             ea, wa, eb, wb = seeds[sid, year]
@@ -99,8 +99,8 @@ def _regimes(version):
     return out
 
 
-def activity(version, dates, market, sectors):
-    years = {year: _year(version, year) for year in {d[:4] for d in dates}}
+def activity(version, dates, market, sectors, level="L2"):
+    years = {year: _year(version, year, level) for year in {d[:4] for d in dates}}
     empty = (None,) * 4
     for sid, obj in [("ALL", market), *sectors.items()]:
         rows = [years[d[:4]].get(sid, {}).get(d, empty) for d in dates]

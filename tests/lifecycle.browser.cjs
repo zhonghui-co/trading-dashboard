@@ -94,6 +94,8 @@ const server = spawn("python3", ["-B", "-u", "-c", [
     assert.equal(evidence.terminal.end,entry);
     assert.equal(evidence.terminal.feed,"native");
     assert.equal(evidence.stock.signals.length,0);
+    assert.equal("b3" in evidence.terminal,false);
+    assert.doesNotMatch(await $('#plan-form [name="setup"]').textContent(),/B3/);
     assert.equal(await $('#plan-form [name="setup"]').inputValue(),"自主观察");
     for (const [key,value] of Object.entries({
       entry:"22",stop:"21",budget:"500",trigger:"以当日历史区间演练",harvest:"记录部分兑现",exit:"登记剩余持仓退出",
@@ -218,10 +220,24 @@ const server = spawn("python3", ["-B", "-u", "-c", [
     const segment=$(".segment-evidence");
     assert.match(await $(".evidence").innerText(),/同涨领先 · 跨行业 · 跑赢行业等权 · 前后两段均强/);
     assert.equal(await segment.locator("td .red").count(),12);
-    assert.deepEqual(await segment.locator("td").allInnerTexts(),[
+    // Later releases corrected historical membership. Compare with the exact
+    // source and keep independent numeric checks for both archived editions.
+    const frozen=(await ledger(entry)).cases.find(c=>c.evidence.terminal?.segment).evidence.terminal.segment;
+    const proof=["market","sector","stock","benchmark"];
+    const shown=await segment.locator("td").allInnerTexts();
+    assert.deepEqual(shown,[-1,0,1].flatMap(i=>proof.map(k=>{
+      const n=i<0?frozen[k]:frozen[k+"Legs"][i];
+      return "+"+n.toFixed(2)+"%";
+    })));
+    if (evidence.version==="20261207-beb57849") assert.deepEqual(shown,[
       "+30.09%","+66.14%","+61.09%","+17.88%",
       "+14.93%","+24.18%","+21.00%","+9.88%",
       "+13.18%","+33.79%","+33.14%","+6.99%"
+    ]);
+    if (evidence.version==="20261211-3edaf725") assert.deepEqual(shown,[
+      "+30.09%","+65.45%","+61.09%","+17.82%",
+      "+14.93%","+23.97%","+21.00%","+9.86%",
+      "+13.18%","+33.46%","+33.14%","+6.95%"
     ]);
     const replay=new URL(await $("#replay-terminal").getAttribute("href"),origin).searchParams;
     assert.equal(replay.get("segPivot"),pivot);

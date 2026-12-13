@@ -50,8 +50,11 @@
   }
   function search(entries, query, current) {
     const q = key(query);
-    if (!q) return current ? entries.filter(item => item.sector.id === current) : entries;
-    return entries.map(item => ({ item, rank: matchRank(item, q) }))
+    // Exact codes remain available for checking old positions and cards.
+    const visible = entries.filter(item => !item.stock?.riskName ||
+      q === key(item.code.split(".")[0]) || q === key(item.code) || q === key(item.code.split(".").reverse().join("")));
+    if (!q) return current ? visible.filter(item => item.sector.id === current) : visible;
+    return visible.map(item => ({ item, rank: matchRank(item, q) }))
       .filter(x => x.rank < 3)
       .sort((a, b) => a.rank - b.rank || a.item.code.localeCompare(b.item.code))
       .map(x => x.item);
@@ -60,6 +63,7 @@
     module.exports = { indexDay, search };
     return;
   }
+  window.TerminalSearchIndex = { indexDay, search };
   const data = window.terminalSearch;
   const opener = document.getElementById("openLocator");
   if (!data || !opener) return;
@@ -116,7 +120,7 @@
       row.dataset.index = index;
       row.setAttribute("role", "option");
       row.setAttribute("aria-selected", "false");
-      for (const value of [item.code, item.name, item.stock ? item.sector.name : item.code === "UNCLASSIFIED" ? "缺行业归属" : "申万二级"]) {
+      for (const value of [item.code, item.name, item.stock?.riskName ? "仅查历史" : item.stock ? item.sector.name : item.code === "UNCLASSIFIED" ? "缺行业归属" : indexedSnapshot.level === "L1" ? "申万一级" : "申万二级"]) {
         const cell = document.createElement("span");
         cell.textContent = value;
         row.append(cell);

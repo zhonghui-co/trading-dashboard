@@ -1,14 +1,14 @@
 /* Research uses the terminal palette and compact row height. */
 #researchPool {
-  width: min(1480px, 97vw);
-  max-width: 97vw;
-  height: min(940px, 92vh);
-  max-height: 96vh;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
   background: var(--bg);
   font-size: 12px;
 }
-#researchPool[open] {
+#researchPool:not([hidden]) {
   display: grid;
+  grid-template-columns: minmax(0,1fr);
   grid-template-rows: auto minmax(120px, 32%) minmax(170px, 1fr) auto;
 }
 #researchPool .rp-top, #researchPool .rp-bottom {
@@ -43,6 +43,8 @@
   background: #1b2b39;
   color: var(--dim);
 }
+#researchPool .rp-header { min-height: 34px; flex-wrap: wrap; }
+#researchPool .rp-header [data-rp=close] { color: var(--cyan); }
 :is(#researchPool, #researchEditor) :is(strong,h2) { color: #f4f7fb; font-size: 13px; }
 :is(#researchPool, #researchEditor) .rp-header b { color: var(--cyan); }
 :is(#researchPool, #researchEditor) .rp-push { margin-left: auto; }
@@ -140,6 +142,7 @@
 #researchEditor .rp-previous { max-height: 90px; overflow: auto; overflow-wrap: anywhere; color: var(--dim); }
 #researchEditor .rp-footer { padding: 8px 12px; border-top: 1px solid var(--rule); }
 #researchEditor output { font-size: 12px; white-space: normal; }
+#researchNotice:empty { display: none; }
 #researchNotice:not(:empty) {
   position: fixed;
   bottom: 33px;
@@ -151,10 +154,17 @@
   color: #b5edff;
   pointer-events: none;
 }
-@media (max-width: 1080px) {
-  #researchPool .rp-header { gap: 5px; flex-wrap: wrap; }
-  #researchPool .rp-top, #researchPool .rp-bottom { display: flex; overflow-x: auto; }
-  #researchPool .rp-top .rp-pane { flex: 1 0 510px; }
-  #researchPool .rp-bottom .rp-pane:first-child { flex: 1 0 680px; }
-  #researchPool .rp-bottom .rp-pane:last-child { flex: 1 0 345px; }
+@media (max-width: 999px) {
+  #researchPool:not([hidden]) { display: block; }
+  #researchPool :is(.rp-top,.rp-bottom) { grid-template-columns: minmax(0,1fr); }
+  #researchPool :is(.rp-header,.rp-bar,.rp-footer) { gap: 5px; flex-wrap: wrap; }
+  #researchPool .rp-header .rp-push { margin-left: 0; }
+  #researchPool .rp-pane + .rp-pane { border-left: 0; border-top: 1px solid #455563; }
+  #researchPool .rp-scroll { flex: auto; max-height: 46vh; overscroll-behavior-y: auto; }
+  #researchPool tbody tr:nth-child(odd):not(:hover, [aria-selected=true]) { background: var(--surface); }
+  #researchPool tr > :first-child { position: sticky; left: 0; }
+  #researchPool :is([data-scroll=industries], [data-scroll=queue]) tr > :last-child { position: sticky; right: 0; }
+  #researchPool :is(td:first-child,td:last-child) { background: inherit; }
+  #researchPool :is(th:first-child,th:last-child) { z-index: 2; }
+  #researchPool .rp-footer { white-space: normal; }
 }

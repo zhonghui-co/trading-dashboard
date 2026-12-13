@@ -108,6 +108,20 @@ class LifecycleTests(unittest.TestCase):
             self.add("plan","2026-12-01",dict(self.plan,stop=9))
         self.assertEqual(lifecycle.snapshot("2026-12-07",path=self.path)["cases"][0]["version"],2)
 
+    def test_retired_setup_cannot_create_a_plan_but_old_events_still_replay(self):
+        day = "2026-12-01"
+        self.add("observe", day, self.obs)
+        for setup in ("B3", "b3 候选", "B3 · 中继确认"):
+            with self.subTest(setup=setup), self.assertRaisesRegex(ValueError, "暂停使用"):
+                self.add("plan", day, dict(self.plan, setup=setup))
+        state = self.add("plan", day, dict(self.plan, setup="B2"))
+        self.assertEqual(state["plan"]["setup"], "B2")
+        # Simulate a pre-retirement snapshot without editing the ledger.
+        historical = state["events"]
+        historical[-1]["data"]["setup"] = "B3"
+        replay = lifecycle._project(self.case_id, "practice", historical, day)
+        self.assertEqual(replay["plan"]["setup"], "B3")
+
     def test_star_board_sizing_and_exact_fee_release(self):
         self.add("observe","2026-12-01",dict(self.obs,code="688001.SH"))
         with self.assertRaises(ValueError):
