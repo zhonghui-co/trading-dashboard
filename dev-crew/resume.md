@@ -5,7 +5,7 @@ active_changes:
     phase: Verify
     plan_confirmed: true
     verify_confirmed: false
-    progress: "第 05 批旧总览保留。用户提出筛出所有疑似买点个股，转第 08 批讨论。"
+    progress: "第 05 批行业总览保留在「板块统计」。第 08 批个股总览已随 v1.1.0 发布。"
     iterate_count: 0
   - name: quote-reading
     mode: standard
@@ -123,45 +123,48 @@ active_changes:
     phase: Verify
     plan_confirmed: true
     verify_confirmed: false
-    progress: "用户授权完成副图后发布本地 v1.1.0。194 项常规、13 组浏览器、独立复算与审查通过。试用反馈另记。"
+    progress: "本地 v1.1.0 已发布，标签指向 c873a36。194 项常规、13 组浏览器、独立复算与审查通过。试用反馈另记。"
     iterate_count: 0
 ---
 
 # 当前版本 · v1.1.0
 
-**2026-12-14**　[发布说明](changes/release-110/发布说明.md) · [实现](changes/release-110/impl-log.md) · [测试](changes/release-110/test-report.md) · [审查](changes/release-110/review-report.md)。[第 08 批](../docs/product/02-首版后改进/08-总览与疑似买点.md)第三稿加副图后接入正式首页。常用入口是总览，左股右图，成交量、KDJ、MACD 默认同显，单针与红砖按需加选。行业对照留在行情，原行业统计从「板块统计」打开。独立试用稿作为固定样本保存。本地 Git 发布，未推送。
+**2026-12-14 本地发布**　[发布说明](changes/release-110/发布说明.md) · [用户手册](../docs/product/用户手册.md) · [实现](changes/release-110/impl-log.md) · [测试](changes/release-110/test-report.md) · [审查](changes/release-110/review-report.md)
 
-## v1.0.0 后的分批记录
+- **当前入口**　总览左侧翻股，右侧日 K 与成交量、KDJ、MACD，单针与红砖可加选。「看行情」进入三图。「板块统计」保留第 05 批的行业视角。第 08 批的三份试用稿仅供回查。
+- **下一次接手**　先看[第 08 批正式版试用批语](../docs/product/02-首版后改进/08-总览与疑似买点.md)与最新对话。B3 等用户补充定义。用户指明其他批次时，从[产品索引](../docs/product/README.md)回原文。
+- **验收状态**　194 项常规测试、13 组浏览器回归和独立审查通过。用户已授权本地发版，尚未逐项验收新版。保留 DevCrew 的 Verify 状态与各批次原确认记录。
 
-**2026-12-14 试用阶段**　[第 08 批第三稿](../docs/product/02-首版后改进/08-总览与疑似买点.md)按最新反馈调整为左侧个股、右侧单股 K 线。行情三图保留在行情页。信号后第 1～5 个交易日按每次信号的价格分别比至今涨跌，覆盖之前的固定起点和前两日试算。第 07 批按续批暂停 B3。正式总览保留，未推送。
+## 版本和证据
+
+| 维度 | 可核对的记录 |
+| --- | --- |
+| 当前应用 | 本地附注标签 `v1.1.0` → `c873a36`。发布后另行整理文档。未推送本次发布。 |
+| 上版对照 | `v1.0.0` → `e1878ed`。保留原批语与七项工程记录。 |
+| 行情 | v1.1.0 发版时为 `20261211-3edaf725`。12 月 3 日至 11 日七个交易日通过核验。实际当前版本以 `python3 -B -m market_pipeline status` 为准。 |
+| 早期报告与后续核验 | [第一版实测](changes/first-daily-release/test-report.md)记录过缺数拦截。其后[官方收盘与全量核对](changes/independent-market-data/官方收盘与全量核对.md)补齐近期数据并完成 143 项常规测试。两次结果对应不同时间。 |
+| 独立研究 | 朋友的策略验证已交给另一个会话和独立仓库。主项目不接续该任务，不混入策略代码、报告或交易规则。 |
+
+## 接手顺序
+
+1. 读[项目长期记忆](memory/pjm.md)、[交易规范](specs/trading.md)和[已知缺口](blockers.md)，再按任务查[角色记忆](memory/)。
+2. 在项目根目录执行 `./crew status`。复核本次发布用 `./crew checkpoint release-110`。更早的工作按变更名查询，旧验收记录不自动转为新待办。
+3. 用 `python3 dashboard.py --open` 打开正式入口 `ui/terminal.html`。对照[用户手册](../docs/product/用户手册.md)复现问题，记录复盘日、行情版本和操作顺序。验证命令见[开发与接手](../README.md#开发与接手)。
+4. 保留批语原文，口头决定记回对应批次，关联实现与复测方法。同步交接和受影响的角色记忆。注意区分实现选择、用户决定与用户验收。
+
+## v1.0.0 至 v1.1.0 分批记录
 
 **2026-12-13**　用户认可本地 `v1.0.0` 为改进起点，要求产品文档按批次管理。新批语从[产品文档](../docs/product/README.md)的当前入口查找，也要核对用户指定的试用批次。[十四条原始意见](changes/after-v1-feedback/proposal.md)沿用原编号。
 
 | 批次 | 当前进度 | 工程记录 |
 | --- | --- | --- |
-| [08 总览与疑似买点](../docs/product/02-首版后改进/08-总览与疑似买点.md) | 12 月 11 日试算当日 125、待确认 275、重合 51、去重 349。已进入 v1.1.0 | [第三稿](changes/overview-stock-chart/README.md) · [第二稿存档](changes/overview-candidates/README.md) · [数据核对](changes/review-workspace/test-report.md) · [审查](changes/review-workspace/review-report.md) |
+| [08 总览与疑似买点](../docs/product/02-首版后改进/08-总览与疑似买点.md) | 12 月 11 日试算当日 125、待确认 275、重合 51、去重 349。已进入 v1.1.0 | [正式版](changes/release-110/发布说明.md) · [第三稿](changes/overview-stock-chart/README.md) · [第二稿存档](changes/overview-candidates/README.md) · [数据核对](changes/review-workspace/test-report.md) · [审查](changes/review-workspace/review-report.md) |
 | [07 行情图表与复盘日期](../docs/product/02-首版后改进/07-行情图表与复盘日期.md) | 用户反馈基本没问题。B3 按续批已暂停，第 7 条挂起，另修复行业切换时误写十字线日期。[修复与实测](changes/fix-level-date/impl-log.md) | [实现](changes/quote-chart-controls/impl-log.md) · [测试](changes/quote-chart-controls/test-report.md) · [审查](changes/quote-chart-controls/review-report.md) |
 | [06 行情页独立评估与批语](../docs/product/02-首版后改进/06-行情页独立评估与批语.md) | 第 1、2、4、5 条已实现待试用。3 整节挂起，6 按续批实现 | [实现](changes/quote-continuity/impl-log.md) · [测试](changes/quote-continuity/test-report.md) · [审查](changes/quote-continuity/review-report.md) · [原始评估](changes/quote-evaluation/) |
-| [05 盘面总览](../docs/product/02-首版后改进/05-盘面总览.md) | 用户对实现不满意，暂缓，保留当前入口 | [实现](changes/market-overview/impl-log.md) · [测试](changes/market-overview/test-report.md) · [审查](changes/market-overview/review-report.md) |
+| [05 盘面总览](../docs/product/02-首版后改进/05-盘面总览.md) | 原行业总览从「板块统计」进入。首页已由第 08 批替代 | [实现](changes/market-overview/impl-log.md) · [测试](changes/market-overview/test-report.md) · [审查](changes/market-overview/review-report.md) |
 | [04 行情读数与个股图表](../docs/product/02-首版后改进/04-行情读数与个股图表.md) | 第 9 条试用后标签紧跟股名，待复验。第 5 条第三步暂缓 | [实现](changes/quote-reading/impl-log.md) · [测试](changes/quote-reading/test-report.md) · [审查](changes/quote-reading/review-report.md) |
 | [03 定式分布与页面分工](../docs/product/02-首版后改进/03-定式分布与页面分工.md) | ⑤ 一二级行情、⑨ 四列定式、⑬ 自选池已收到试用反馈，⑪⑭ 暂缓，③⑦ 可续批 | [实现](changes/industry-levels-and-watchlist/impl-log.md) · [测试](changes/industry-levels-and-watchlist/test-report.md) · [审查](changes/industry-levels-and-watchlist/review-report.md) |
 | [02 历史加载与行业归类](../docs/product/02-首版后改进/02-历史加载与行业归类.md) | ② 待试用，⑤ 试用未通过，第 03 批已调整 | [测试](changes/yearly-chart-history/test-report.md) · [审查](changes/yearly-chart-history/review-report.md) |
 | [01 选股、图表与研究池](../docs/product/02-首版后改进/01-选股、图表与研究池.md) | ①④⑥⑧⑩ 已实现，③⑦ 补说明，待用户试用 | [测试](changes/after-v1-feedback/test-report.md) · [审查](changes/after-v1-feedback/review-report.md) |
 
-⑫ 练习账本留到下个大版本。尚未确定新版本号，未打新标签。
-
-## 接手顺序
-
-1. 先读[项目长期记忆](memory/pjm.md)、[交易规范](specs/trading.md)和[已知缺口](blockers.md)，再按任务查产品、架构、开发、测试和审查的[角色记忆](memory/)。
-2. 对照[第一版手册](../docs/product/第一版使用手册.md)和正式页面，确认用户卡在哪一步。保留批语原文，把新决定记回对应批次，在关联变更中记录实现与复测方法。口头反馈无需用户再抄一遍。
-3. 在项目根目录执行 `./crew status`。七项旧工作保留在 Verify 以便追溯，不是新一轮待办。用户认可这一版本作为起点，七项未单独补签。按对应变更执行 `./crew checkpoint fix-level-date`、`./crew checkpoint quote-chart-controls`、`./crew checkpoint quote-continuity`、`./crew checkpoint market-overview`、`./crew checkpoint quote-reading`、`./crew checkpoint after-v1-feedback`、`./crew checkpoint yearly-chart-history` 或 `./crew checkpoint industry-levels-and-watchlist`，未定的计划不推进设计。
-4. 启动用 `python3 dashboard.py --open`。改正式入口 `ui/terminal.html` 及相关业务代码。完整验证命令见[开发与接手](../README.md#开发与接手)。改动完成后同步对应记录与此处进度。
-
-## 版本和证据
-
-| 维度 | 本轮起点 |
-| --- | --- |
-| 应用 | 本地标签 `v1.0.0`，提交 `e1878ed`。本地 Git 已配置 `origin`，本轮只在本地改动，未推送。保留标签、原批语与七项工程记录。 |
-| 行情 | 发版时为 `20261211-3edaf725`。12 月 3 日至 11 日七个交易日通过核验。实际当前版本以 `python3 -B -m market_pipeline status` 为准。 |
-| 早期报告与后续核验 | [第一版实测](changes/first-daily-release/test-report.md)记录过缺数拦截。其后[官方收盘与全量核对](changes/independent-market-data/官方收盘与全量核对.md)补齐近期数据并完成 143 项常规测试。两次结果对应不同时间。 |
-| 独立研究 | 朋友的策略验证已交给另一个会话和独立仓库。主项目不接续该任务，不混入策略代码、报告或交易规则。 |
+⑫ 练习账本留到下个大版本。双屏联动、研究池与机会研究的分工、交易卡与复盘归因是否整合，仍待讨论。
