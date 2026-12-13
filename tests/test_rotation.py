@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 from unittest.mock import patch
 
-import rotation
+from app import rotation
 
 
 class RotationTests(unittest.TestCase):
@@ -34,7 +34,7 @@ class RotationTests(unittest.TestCase):
 
         for target, value in (("review.reader", read), ("current", lambda: self.compact[-2]+"-01234567"),
                               ("pi_window.floor", lambda: None)):
-            mock = patch("rotation."+target,value)
+            mock = patch("app.rotation."+target,value)
             mock.start()
             self.addCleanup(mock.stop)
         rotation._panel.cache_clear()

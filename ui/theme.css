@@ -1,0 +1,43 @@
+/* Shared by the quote terminal and /desk, including its embedded document. */
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --surface: #000;
+  --stripe: #060b14;
+  --header: #0f172a;
+  --summary: #0d1526;
+  --rule: #334155;
+  --grid: #1e293b;
+  --text: #e2e8f0;
+  --dim: #b1c0d4;
+  --muted: #94a3b8;
+  --selected: #1e3a5f;
+  --cyan: #38bdf8;
+  --gold: #fbbf24;
+  --white: #f8fafc;
+  --yellow: #facc15;
+  --up: #f87171;
+  --down: #4ade80;
+  --candle-up: #ef4444;
+  --candle-down: #22c55e;
+  --num: "SFMono-Regular", Consolas, "Liberation Mono", "PingFang SC", monospace;
+  font: 13px/1.4 "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  color: var(--text);
+  accent-color: var(--cyan);
+  scrollbar-color: var(--rule) var(--bg);
+}
+:where(.listrow, .member, .pick, tr)[aria-selected=true],
+.pick.selected, tr:has(.disc-pick[aria-pressed=true]) {
+  --up: #fca5a5;
+  --down: #86efac;
+  --muted: #cbd5e1;
+  --dim: #dae6f9;
+}
+::selection { background: #075985; color: #fff; }
+.brand-mark { display: inline-flex; align-items: center; gap: 3px; height: 23px; padding: 0 2px; }
+.brand-mark i { position: relative; background: var(--cyan); width: 4px; height: 8px; transform: translateY(4px); }
+.brand-mark i::after { content: ""; position: absolute; width: 1px; background: inherit; top: -3px; bottom: -3px; left: 1.5px; }
+.brand-mark i:nth-child(2) { height: 12px; transform: none; }
+.brand-mark i:nth-child(3) { height: 7px; transform: translateY(-6px); }

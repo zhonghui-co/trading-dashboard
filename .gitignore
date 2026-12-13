@@ -4,3 +4,28 @@ __pycache__/
 .DS_Store
 
 .local-tools/
+
+# Local configuration, market archives, ledgers and development state
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+/project.json
+/state/
+/data/releases/
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.log
+.venv/
+node_modules/
+
+# Course recordings, incomplete downloads and compressed distributions
+*.mp4
+*.mov
+*.qkdownloading
+*.zip

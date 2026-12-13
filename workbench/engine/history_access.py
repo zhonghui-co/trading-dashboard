@@ -6,12 +6,13 @@ from pathlib import Path
 from .security_codes import canonical
 from . import pi_window
 from . import moving_averages
-from .history import HDB,PARAM_VERSION,PRICE_PARAMS,QFQ_COLUMNS,QFQ_SELECT,summary
+from . import store
+from .history import PARAM_VERSION,PRICE_PARAMS,QFQ_COLUMNS,QFQ_SELECT,summary
 
 PARAMS=PRICE_PARAMS+("k","d","j","brick","short","long","volume_ratio","flags")
 MODES=("qfq","raw","legacy")
 def read_db(path=None):
-    path=Path(path or HDB)
+    path=Path(path or store.STATE/"stocks.sqlite")
     conn=sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True,timeout=10)
     conn.row_factory=sqlite3.Row
     return conn
@@ -22,10 +23,14 @@ def prices(c,code,asof,mode="qfq",limit=None,start=None):
     if floor:start=max(start or floor,floor)
     code=canonical(code)
     ins=c.execute("select * from instrument where code=?",(code,)).fetchone()
-    if not ins:raise KeyError("证券未收录")
+    if not ins or ins["listed"] and ins["listed"] > asof:
+        raise KeyError("截至所选日尚未收录")
+    # Ignore present-day status and future delistings in historical views.
+    ended = ins["delisted"] if ins["delisted"] and ins["delisted"] <= asof else None
+    stock = dict(code=code, name=code, listed=ins["listed"], delisted=ended)
     anchor=c.execute("""select day,factor,case when c>0 and ac>0 then 1.0*c/ac end as archive_scale
         from quote where code=? and day between ? and ? order by day desc limit 1""",(code,floor or '',asof)).fetchone()
-    if not anchor:return {"stock":dict(ins),"asof":asof,"mode":mode,"anchor":None,"rows":[]}
+    if not anchor:return {"stock":stock,"asof":asof,"mode":mode,"anchor":None,"rows":[]}
     base=anchor["factor"]
     sql="select q.*,m.basis,"+",".join("m."+v for v in PARAMS)
     if mode=="qfq":sql+=","+QFQ_SELECT
@@ -72,7 +77,7 @@ def prices(c,code,asof,mode="qfq",limit=None,start=None):
         for n,v in zip(moving_averages.PERIODS,averages.get(r["day"],(None,)*4)):
             out["ma"+str(n)]=round(v*price_ratio,6) if v is not None and price_ratio is not None and (mode=="raw" or source_basis==ma_basis) else None
         rows.append(out)
-    return {"stock":dict(ins),"asof":asof,"mode":mode,"anchor":dict(anchor),"rows":rows,"version":PARAM_VERSION}
+    return {"stock":stock,"asof":asof,"mode":mode,"anchor":dict(anchor),"rows":rows,"version":PARAM_VERSION}
 
 def export_rows(rows,stream):
     iterator=iter(rows);first=next(iterator,None)

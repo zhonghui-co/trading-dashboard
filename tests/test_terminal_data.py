@@ -5,7 +5,7 @@ import sqlite3
 import unittest
 from unittest.mock import patch
 
-import terminal_data as terminal
+from app import terminal_data as terminal
 
 DAY = "2025-06-24"
 SEMI = "801081.SI"
@@ -131,7 +131,7 @@ class ConstituentHistory(unittest.TestCase):
             finally:
                 db.rollback()
 
-        for cache in (terminal._members, terminal._prices, terminal._constituents, terminal._chart):
+        for cache in (terminal._members, terminal._prices, terminal._constituents, terminal._chart, terminal.distributions, terminal.sector_history):
             cache.cache_clear()
             self.addCleanup(cache.cache_clear)
         for obj, key, fn in [(terminal, "current", lambda: VERSION),
@@ -142,7 +142,7 @@ class ConstituentHistory(unittest.TestCase):
             self.addCleanup(work.stop)
 
     def test_native_history_without_v6_or_today_membership(self):
-        from terminal_api import freeze
+        from app.terminal_api import freeze
         h = terminal.native
         db = self.db
         db.executescript("""
@@ -200,6 +200,11 @@ class ConstituentHistory(unittest.TestCase):
         self.assertEqual((row["flow"], row["flowCount"], row["flow5"], row["flow5Count"]), (0, 2, 5, 1))
         self.assertEqual(row["top3InflowShare"], 100)
         self.assertEqual(case["flow"][0]["mf"], 0)
+        self.assertIsNone(case["flow"][0]["rank"])
+        self.assertTrue(row["flowIncomplete"])
+        self.assertEqual((row["recent"][-1]["quoted"], row["recent"][-1]["flowCount"]), (3, 2))
+        self.assertIsNone(row["recent"][-1]["flow"])
+        self.assertEqual(case["market"]["b1Total"],1)
         self.assertEqual(case["flow"][0]["l1"], "电子")
         self.assertEqual(case["flow"][0]["mf_5d"], 5)
         self.assertEqual(terminal.snapshot(DAY, 1)["flow"], case["flow"])
@@ -236,6 +241,7 @@ class ConstituentHistory(unittest.TestCase):
                                            "600003.SH": None, "600004.SH": None})
         self.assertEqual(result["coverage"][SEMI], {"valid": 2, "members": 4})
         self.assertEqual(result["sectors"][SEMI], 0)
+        self.assertEqual(result["advancing"][SEMI], 1)
         moved = terminal.interval("2025-06-25", "2025-06-20", DAY)
         self.assertEqual(moved["sectors"][SEMI], -10)
         self.assertEqual(moved["sectors"]["801054.SI"], 10)

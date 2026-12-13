@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>知行 · 趋势交易终端</title>
+    <link rel="stylesheet" href="/ui/theme.css" />
+    <link rel="stylesheet" href="/ui/terminal.css" />
+    <link rel="stylesheet" href="/ui/charts.css" />
+    <link rel="stylesheet" href="/ui/chart-tools.css" />
+    <link rel="stylesheet" href="/ui/research-pool.css" />
+    <link rel="stylesheet" href="/ui/navigation.css" />
+    <link rel="stylesheet" href="/ui/strength.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h1 aria-label="知行趋势交易终端">知行</h1>
+      </div>
+      <nav class="routes" aria-label="工作台">
+        <button id="home" aria-current="page">行情</button>
+        <button id="research">研究池</button>
+        <a data-view="research" href="/desk#research">机会研究</a>
+        <a data-view="cases" href="/desk#cases">交易卡</a>
+        <a data-view="review" href="/desk#review">复盘归因</a>
+      </nav>
+      <button id="openLocator" class="locate-button" aria-haspopup="dialog" aria-keyshortcuts="Meta+k Control+k"
+        title="全市场定位 · 代码、拼音首字母、中文名 · ⌘K / Ctrl K">
+        <span class="search-icon" aria-hidden="true"></span><span>代码 / 拼音<span class="wide-label">首字母</span> / 名称</span>
+        <kbd>⌘K</kbd>
+      </button>
+      <button id="stage" class="stage" aria-live="polite" aria-haspopup="dialog">
+        <b>读取数据状态…</b><span></span><i aria-hidden="true">▾</i>
+      </button>
+      <div class="date-tools">
+        <button id="dateJump" class="archive-indicator" title="输入日期或跳转到最近归档">当前显示</button>
+        <label for="day" class="sr">复盘截止日</label>
+        <button id="prev" class="arrow" aria-label="上一个交易日" title="上一个交易日">‹</button>
+        <select id="day" aria-label="复盘截止日"></select>
+        <button id="next" class="arrow" aria-label="下一个交易日" title="下一个交易日">›</button>
+      </div>
+      <button id="tools" aria-haspopup="dialog">工具 ▾</button>
+      <button id="help" aria-haspopup="dialog">帮助 <kbd>?</kbd></button>
+    </header>
+    <nav class="mobile-jump" aria-label="跳转到面板">
+      <a href="#industryPanel">行业排行</a><a href="#chartPanel">联动图表</a><a href="#memberPanel">成分股</a>
+    </nav>
+    <div id="loadError" role="status">读取本机行情…</div>
+    <div id="gridHost" hidden></div>
+    <main class="desk" id="desk">
+      <section id="industryPanel" class="pane industry-pane" aria-label="板块行情">
+        <header class="pane-heading">
+          <h2>板块行情</h2>
+          <small id="listCount"></small><button id="findStrength" title="按图下统计区间，从全 A 沿行业找领先个股">区间挖掘</button><button id="addSector">＋研究</button><button id="sectorGrid">多图</button>
+        </header>
+        <div class="tabs" role="tablist" aria-label="机会入口">
+          <button role="tab" data-tab="sector">行业强弱</button>
+          <button role="tab" data-tab="flow">资金榜</button>
+          <button role="tab" data-tab="trend" title="白线高于黄线的成分分布">上升分布</button>
+          <button role="tab" data-tab="b1">B1 分布</button><button role="tab" data-tab="width" title="上涨家数与资金集中度">上涨与集中</button>
+        </div>
+        <div id="filters" class="filters">
+          <label class="search-field"
+            ><span class="search-icon" aria-hidden="true"></span
+            ><input id="search" aria-label="查找行业" placeholder="名称 / 行业代码" autocomplete="off" /><kbd>/</kbd></label
+          >
+          <select id="sort" aria-label="行业排序"></select>
+          <button id="reverse" class="icon-button" aria-label="切换排序方向" title="切换排序方向">↓</button>
+        </div>
+        <div id="sectorList" class="market-list" role="region" aria-label="行业列表" tabindex="0"></div>
+        <div id="flowRead" class="pane-foot flow-read" hidden></div>
+        <div id="listFoot" class="pane-foot"></div>
+      </section>
+
+      <section id="chartPanel" class="pane charts-pane" aria-label="联动图表">
+        <header class="pane-heading chart-toolbar">
+          <h2>联动图表</h2>
+          <span id="viewRange"></span>
+          <div class="toolbar-end">
+            <div class="seg" aria-label="活跃市值口径">
+              <button data-mode="volume">量能</button><button data-mode="chips">活筹</button>
+            </div>
+            <div id="timeline"></div>
+            <button id="splitView" title="手动选一个分界日，对比市场、行业和股价的两段变化">分段</button>
+          </div>
+        </header>
+        <section class="chartunit market-chart">
+          <div class="chart-title">
+            <span class="chart-kind">市场</span>
+            <h3>全 A 活跃市值</h3>
+            <div id="marketTape" class="market-tape" aria-label="市场收盘概览"></div>
+            <span id="regime" class="regime"></span><span class="chart-unit" id="marketGain"></span
+            ><button id="structure" aria-pressed="true">N 结构</button>
+          </div>
+          <div id="marketRead" class="dataread"></div>
+          <div class="plot"><canvas id="marketCanvas" tabindex="0" aria-label="全 A 活跃市值 K 线"></canvas></div>
+        </section>
+        <section class="chartunit sector-chart">
+          <div class="chart-title">
+            <span class="chart-kind">行业</span>
+            <h3 id="sectorName"></h3>
+            <span id="sectorLegend" class="legend"></span
+            ><span class="chart-controls"
+              ><button id="sectorFlows" title="逐日大单及特大单净额，缺报留空" aria-pressed="false">净额</button
+              ><button id="compare" aria-pressed="false">对照</button
+              ><select id="peer" aria-label="对照行业" hidden></select
+            ></span>
+          </div>
+          <div id="sectorRead" class="dataread"></div>
+          <div class="plot"><canvas id="sectorCanvas" tabindex="0" aria-label="行业活跃市值与对照图"></canvas></div>
+        </section>
+        <section class="chartunit stock-chart">
+          <div class="chart-title">
+            <span class="chart-kind">个股</span>
+            <h3 id="stockName"></h3>
+            <small id="stockCode"></small
+            ><select id="mainLine" title="主图知行白黄线或 MA10/20/40/60" aria-label="主图均线"><option value="zx">知行</option><option value="ma">MA</option></select>
+            <div class="seg">
+              <button data-indicator="volume">成交量</button><button data-indicator="kdj">KDJ</button
+              ><button data-indicator="macd">MACD</button>
+              <button data-indicator="needle" title="副图单针与选股单针阈值不同，详见帮助">单针</button><button data-indicator="brick" title="红砖连续与首砖选股是不同读数">红砖</button><button data-indicator="bbi" title="3/6/12/24 日均价的平均值">BBI</button>
+            </div>
+            <button id="signals" title="历史图标取归档原始定式，未按风险名称和预热期过滤。复盘日按当前候选条件显示。">
+              定式
+            </button>
+          </div>
+          <div id="stockRead" class="dataread"></div>
+          <div class="plot">
+            <canvas id="stockCanvas" tabindex="0" aria-label="个股前复权日 K、知行双线与成交量"></canvas>
+            <div id="stockEmpty" class="placeholder"></div>
+          </div>
+        </section>
+        <div class="refbar">
+          <strong id="refInfo" title="统计起止日固定，不随缩放和十字线移动">统计</strong
+          ><select id="start" aria-label="统计起日"></select
+          >→<select id="end" aria-label="统计止日"></select>
+          <div class="seg">
+            <button data-period="5">5日</button><button data-period="20">20日</button><button data-period="60">60日</button>
+          </div>
+          <button id="pin" title="把十字线日期钉在三张图上，快捷键 P">钉住</button
+          ><button id="fromRef" title="以钉住日和当前十字线日作为统计区间">钉点→光标</button>
+        </div>
+      </section>
+
+      <aside id="memberPanel" class="pane quotes-pane" aria-label="成分股及报价">
+        <header class="pane-heading">
+          <h2 id="memberTitle">成分股</h2>
+          <select id="scope" aria-label="选择行业或研究组合"></select
+          ><button id="stockGrid">多图</button>
+        </header>
+        <div class="member-filter">
+          <label class="search-field"
+            ><span class="search-icon" aria-hidden="true"></span
+            ><input id="stockSearch" aria-label="查找成分股" placeholder="代码 / 简称" autocomplete="off" /></label
+          ><select id="stockSort" aria-label="个股排序"></select
+          ><button id="stockReverse" class="icon-button" title="个股排序方向">↓</button><button id="presets">存组合</button>
+        </div>
+        <div id="signalFilters" class="signal-filters" aria-label="同时满足所选条件"></div>
+        <div class="breadth-strip"><small id="breadth"></small></div>
+        <div id="members" class="market-list" role="region" aria-label="行业成分股列表" tabindex="0"></div>
+        <section id="companyFlows" aria-label="全行业资金分布" hidden></section>
+        <div id="memberFoot" class="pane-foot"></div>
+        <section class="quote-section" aria-label="个股收盘快照">
+          <div class="quote-id">
+            <strong id="quoteName"></strong><small id="quoteCode"></small><b id="quoteLast">—</b
+            ><span id="quoteChange"></span>
+          </div>
+          <div id="quoteDay"></div>
+          <div id="quoteGrid" class="quote-grid"></div>
+          <div id="attachedCases" hidden></div>
+          <div class="row-actions">
+            <button id="star">☆ 自选</button><button id="track">研究 / 事件</button><button id="makeCase">建交易卡</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+    <footer class="bottom">
+      <span class="status-range"><i aria-hidden="true"></i><span id="range"></span></span>
+      <button id="backList" hidden>返回原列表</button>
+      <div class="footer-tools">
+        <span id="archiveLabel"></span>
+        <select id="feed" aria-label="行情来源" title="切换全 A 与行业数据源。个股共用本机历史库。">
+          <option value="native">原生历史</option><option value="v6">v6 归档</option>
+        </select>
+        <select id="book" aria-label="选择账本">
+          <option value="practice">练习账本</option>
+          <option value="personal">个人账本</option>
+        </select>
+        <button id="quality" hidden title="查看报价、停牌和资金覆盖"></button>
+        <details id="source">
+          <summary>数据口径</summary>
+          <div class="source-pop">
+            <h2>数据来源与读数口径</h2>
+            <p id="sourceInfo"></p>
+            <p>
+              市场与行业 K
+              以亿元计。个股按复盘日前复权，价格单位为元，成交量单位为手。原生市场与行业白线沿用 trending-trade 连续两次 EMA10，v6 白线取自其归档，个股白线、黄线对应各自的知行指标。红涨绿跌。
+            </p>
+            <p>
+              统计按所选起止日收盘计算。行业强弱用活跃市值，个股超额用该股涨幅减同行业有效成分等权股价涨幅（百分点）。取复盘日在籍成分，两端须有可比复权价。名次为可核对候选中高于该股的家数加一。双行业对照以统计起日为
+              100。
+            </p>
+            <p>
+              日、5 日、20 日均截至复盘日。N 结构按收盘价左右各 3
+              个交易日确认后展示。圆点标极值，菱形标确认日，紫色菱形标研究事件。量峰比为成交量除以前 20 根有效日 K
+              的峰量，缩量要求今日量低于前一交易日量。历史图上标记为归档原始定式，未按风险名称和预热期过滤。复盘日图标和榜单统一按筛选资格展示。筛选取复盘日已发布信号，多项条件同时成立。数据不足留空。榜单的资金集中度为前三家正流入之和占全部正流入的比例。
+            </p>
+            <p>
+              滚轮缩放，Shift + 滚轮平移，左右移动十字线，P 钉住，双击 K 线设为复盘日。↑ ↓ 连翻，G 展开多图，Esc
+              返回。输入数字直接定位。研究池、自选、观察和筛选组合按账本保存在本机，可跨浏览器读取，交易卡保存在本机账本。
+            </p>
+            <a href="/desk/philosophy">我交易的势道术法器</a> · <a href="/journal#library">课程与规则</a>
+          </div>
+        </details>
+        <button id="openNotes" data-open-notes>观察记录 <kbd>N</kbd></button>
+      </div>
+    </footer>
+    <dialog id="splitDialog" aria-labelledby="splitTitle">
+      <header class="pane-heading">
+        <h2 id="splitTitle">同区间分段对照</h2><small id="splitBasis"></small>
+        <button data-close>关闭</button>
+      </header>
+      <div class="split-dates">
+        <span id="splitStart"></span> → <select id="pivot" aria-label="选择分界日"></select> → <span id="splitEnd"></span>
+        <button id="pinPivot">在图上钉住</button>
+      </div>
+      <div id="splitRows" aria-live="polite"></div>
+      <p>上半表比较相同口径的活跃市值。下半表比较复权股价，行业等权按每一段两端均有报价的可比成分计算。括号内为有效家数。分界日由你选定。</p>
+    </dialog>
+    <dialog id="strengthDialog" aria-labelledby="strengthTitle">
+      <header class="strength-line">
+        <h2 id="strengthTitle">区间挖掘</h2><span id="strengthPeriod"></span>
+        <span id="strengthDay"></span><button id="closeStrength" type="button">关闭 Esc</button>
+      </header>
+      <div class="strength-line settings">
+        <strong id="strengthMarket"></strong>
+        <label>分界日 <select id="strengthPivot" aria-label="挖掘分界日"></select></label>
+        <span id="strengthLegs"></span>
+        <span id="strengthSource"></span>
+      </div>
+      <div class="strength-line" id="strengthBands" role="group" aria-label="行业与全 A 的区间方向"></div>
+      <div class="strength-grid">
+        <section>
+          <div class="strength-line">
+            <h3>行业活跃市值</h3><span id="strengthSectorCount"></span>
+            <select id="strengthSectorOrder" aria-label="行业排序依据">
+              <option value="gain">区间活跃涨幅</option><option value="benchmark">等权股价涨幅</option><option value="width">上涨家数占比</option>
+            </select>
+          </div>
+          <div class="strength-table" id="strengthSectors" tabindex="0" aria-label="行业，按上下键切换"></div>
+          <div class="strength-tip" id="strengthCompare"></div>
+        </section>
+        <section>
+          <div class="strength-line">
+            <h3 id="strengthScope">同行成分</h3><span id="strengthStockCount"></span>
+            <label><input type="checkbox" id="strengthAll"> 跨行业</label>
+            <select id="strengthStockOrder" aria-label="候选股排序依据">
+              <option value="excess">按行业超额</option><option value="stock">按个股涨幅</option>
+              <option value="rank">按行业内名次</option><option value="flow">按复盘日净额</option>
+            </select>
+          </div>
+          <div class="strength-line gates" id="strengthFilters" role="group" aria-label="个股条件，多个条件取交集">
+            <button data-gate="ahead" aria-pressed="true">领先同行</button>
+            <button data-gate="rising" aria-pressed="false">区间上涨</button>
+            <button data-gate="trend" aria-pressed="false">白＞黄</button>
+            <button data-gate="signal" aria-pressed="false" title="B1、B2、单针或首砖">有定式</button>
+            <button data-gate="both" aria-pressed="false" title="两段行业活跃均跑赢全 A，股价均跑赢所属行业等权">两段均强</button>
+          </div>
+          <div class="strength-table" id="strengthStocks" tabindex="0" aria-label="个股，按上下键选择，回车带回行情"></div>
+          <div class="strength-tip" id="strengthPrice"></div>
+        </section>
+      </div>
+      <footer class="strength-line">
+        <div><div id="strengthNotice" role="status"></div>
+          <small>方向仅比较区间两端。行业超额对全 A 活跃市值，个股超额对同行等权股价，单位为百分点。走势和转折请回图核对。</small>
+        </div>
+        <button id="strengthApply" class="primary" disabled>带回行情</button>
+      </footer>
+    </dialog>
+    <dialog id="moduleDialog" aria-labelledby="moduleTitle">
+      <header class="top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <strong>知行</strong>
+        </div>
+        <nav class="routes" aria-label="切换模块">
+          <button data-module="home">行情</button>
+          <button data-module="pool">研究池</button>
+          <button data-module="research">机会研究</button>
+          <button data-module="cases">交易卡</button>
+          <button data-module="review">复盘归因</button>
+        </nav>
+        <span id="moduleTitle" class="sr"></span>
+        <button id="moduleSearch" aria-haspopup="dialog" aria-keyshortcuts="Meta+k Control+k"
+          title="在原行情显示日搜索。确认后返回行情。"><span class="search-icon"></span> 原行情定位 <kbd>⌘K</kbd></button>
+        <span id="moduleContext"></span>
+        <button id="moduleStatus" class="stage" aria-haspopup="dialog"><b></b><i aria-hidden="true">▾</i></button>
+        <button id="moduleTools" aria-haspopup="dialog">工具 ▾</button>
+        <button id="moduleHelp" aria-haspopup="dialog">帮助 <kbd>?</kbd></button>
+        <button id="returnMarket">↩ 返回原行情 <kbd>Esc</kbd></button>
+      </header>
+      <iframe title="机会研究与交易账本" id="moduleFrame"></iframe>
+    </dialog>
+    <dialog id="peek" aria-labelledby="peekTitle">
+      <header><strong id="peekTitle"></strong><button id="closePeek" aria-label="收起">关闭 Esc</button></header>
+      <section id="progressPanel" hidden>
+        <p id="progressSummary"></p>
+        <p id="progressMessage"></p>
+        <div id="progressDays" hidden></div>
+        <ul id="progressList"></ul>
+        <dl id="progressTimes"></dl>
+        <div class="actions">
+          <button id="retry">重新检查</button><button id="switchDay" class="primary" hidden></button>
+        </div>
+      </section>
+      <section id="toolsPanel" hidden>
+        <div id="workspaceInfo" role="status"></div>
+        <a id="journalLink" href="/journal" target="_blank" rel="noopener">每日决策簿<span>历史判断 ↗</span></a>
+        <a id="chartLink" href="/workbench/" target="_blank" rel="noopener">专业图表<span>旧工作台 ↗</span></a>
+        <a id="v6Link" href="/legacy/" target="_blank" rel="noopener">v6 / 资金<span>旧版口径 ↗</span></a>
+        <a href="/journal#library" target="_blank" rel="noopener">课程与规则<span>课程库 ↗</span></a>
+        <a href="/desk/philosophy" target="_blank" rel="noopener">我交易的势道术法器<span>原文 ↗</span></a>
+        <button id="backupRecords" type="button">备份本机记录</button>
+        <small id="backupResult" role="status">包含已保存的研究、交易卡和每日决策簿。行情、凭证和浏览器旧账本除外。</small>
+      </section>
+      <section id="helpPanel" hidden>
+        <p id="moduleHint" hidden></p>
+        <h3>固定市场回落区间，再逐只翻股</h3>
+        <p>设好图下起止日，点左栏「区间挖掘」。先区分逆势上涨和回落较少，再用「领先同行」筛股票。「带回行情」后按 ↑ ↓ 翻候选，切换到行业成分退出候选列表。</p>
+        <p>分界日由你指定。「两段均强」要求两段的行业活跃市值都跑赢全 A，且个股复权涨幅均跑赢同行等权。定式和白黄线取复盘日。候选只反映这些条件。</p>
+        <ol>
+          <li>先看全 A 活跃市值。将十字线放在区间起点，按 <kbd>P</kbd> 钉住。</li>
+          <li>移到结束日，点击图下方「钉点→光标」。</li>
+          <li>看同行业的活跃度和股价，选中个股后按 <kbd>↑ ↓</kbd> 连翻。点「对照」比较两个行业。</li>
+        </ol>
+        <p>点「分段」选分界日，比较回落和修复两段。打开「对照」后还会列出另一个行业。</p>
+        <p>行业强弱榜的「活跃%」「股价%」按统计区间计算，「白>黄%」看显示日。选「上升分布」或「B1 分布」可直接筛股。点家数看公司，悬停近五日色带看每天的分母。「领先」指区间股价涨幅高于行业等权均值，筛选后左列显示行业内原区间名次。</p>
+        <p>多头时找同向转强的行业，空头时找逆势走强的行业。跌幅更小和逆势上涨要分开看。</p>
+        <p>统计区间决定区间排名。滚轮缩放，按住 Shift 滚动平移。十字线查看当日读数，双击 K 线会切换复盘日。</p>
+        <dl>
+          <dt>代码、首字母、名称</dt><dd>⌘K / Ctrl K</dd>
+          <dt>当前列表内查找</dt><dd>/</dd>
+          <dt>相邻 K 线</dt><dd>← →</dd>
+          <dt>钉点 / 多图 / 观察记录</dt><dd>P / G / N</dd>
+          <dt>收起当前窗口</dt><dd>Esc</dd>
+        </dl>
+        <details>
+          <summary>单针、红砖与 BBI 怎么读</summary>
+          <p>单针副图在短端 ≤ 20、长端 ≥ 60 时亮蓝，长端 ≥ 70 时亮黄。用单针筛选个股，还须符合当日可观察条件。</p>
+          <p>砖值连续上升时出现红色带。带金边表示同时满足首砖的额外条件。</p>
+          <p>BBI 取 3、6、12、24 日四条收盘均线的平均值。</p>
+        </details>
+        <p class="hint">顶栏标出待更新日期与正在查看的日期。点数据状态查缺项与核验进度。旧档仅供回放。</p>
+      </section>
+    </dialog>
+    <dialog id="noteDialog" aria-labelledby="noteHeading">
+      <header class="pane-heading">
+        <h2 id="noteHeading">图上判断</h2>
+        <small id="noteTarget"></small><button id="closeNotes" data-close-notes aria-label="关闭观察记录">×</button>
+      </header>
+      <div class="tabs" role="tablist" aria-label="观察记录">
+        <button role="tab" data-note="edit">记一笔</button><button role="tab" data-note="history">观察记录</button>
+      </div>
+      <form id="noteForm">
+        <div id="restored" class="contextnote" hidden></div>
+        <label for="reason">看到什么，还要等什么</label
+        ><textarea id="reason" maxlength="500" placeholder="写下证据与等待条件"></textarea
+        ><label for="invalid">什么情况会推翻判断</label
+        ><input id="invalid" maxlength="260" placeholder="例如收盘跌破所标低点" />
+        <div class="actions">
+          <select id="outcome" aria-label="观察决定">
+            <option>继续等</option>
+            <option>列入预案</option>
+            <option>放弃跟踪</option></select
+          ><button type="button" id="noteToCase">转入交易卡</button><button type="submit" class="primary">保存判断</button>
+        </div>
+        <div id="message" role="status"></div>
+      </form>
+      <div id="history" hidden></div>
+    </dialog>
+    <dialog id="dateDialog">
+      <header class="pane-heading">
+        <h2>跳转到复盘日</h2>
+        <small>本机归档</small><button data-close>×</button>
+      </header>
+      <form id="dateForm">
+        <p id="dateScope"></p>
+        <p id="dateQuality"></p>
+        <div class="actions">
+          <input type="date" id="jump" required aria-label="输入复盘日" /><button class="primary">前往</button>
+        </div>
+        <div class="actions"><button type="button" id="fullDate"></button><button type="button" id="lastDate"></button></div>
+        <p id="jumpMessage" role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="caseDialog">
+      <header class="pane-heading">
+        <h2>建立观察卡</h2>
+        <small id="caseBook"></small><button data-close>×</button>
+      </header>
+      <form id="caseForm">
+        <strong id="caseName"></strong>
+        <p id="caseContext"></p>
+        <label for="thesis">观察依据和失效条件</label><textarea required id="thesis" maxlength="2000" rows="5"></textarea>
+        <div class="actions"><small>只记录观察，不会下单</small><button class="primary">保存并进入预案</button></div>
+        <p role="status" id="caseError"></p>
+      </form>
+    </dialog>
+    <dialog id="presetDialog">
+      <header class="pane-heading">
+        <h2>筛选组合</h2>
+        <small>本机 · 按账本保存</small><button data-close>×</button>
+      </header>
+      <form id="presetForm">
+        <p id="criteria"></p>
+        <div class="actions">
+          <input id="presetName" required maxlength="30" placeholder="组合名称" /><button class="primary">
+            保存当前筛选
+          </button>
+        </div>
+        <div id="savedFilters"></div>
+      </form>
+    </dialog>
+    <script src="/ui/charts.js"></script>
+    <script src="/ui/workspace.js"></script>
+    <script src="/ui/research-pool.js"></script>
+    <script src="/ui/strength.js"></script>
+    <script src="/ui/terminal.js"></script>
+    <script src="/ui/terminal-search.js"></script>
+    <script src="/ui/navigation.js"></script>
+  </body>
+</html>

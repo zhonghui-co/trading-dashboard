@@ -1,5 +1,65 @@
 (() => {
   "use strict";
+  // Match only the selected day's names. ICU index labels are the same
+  // boundaries used by workbench/assets/data.js, with company readings as aliases.
+  const alphabet = "ABCDEFGHJKLMNOPQRSTWXYZ";
+  const compare = new Intl.Collator("zh-CN-u-co-pinyin").compare;
+  const letters = new Map();
+  const key = value => String(value ?? "").normalize("NFKC").toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
+  function letter(c) {
+    if (!/\p{Script=Han}/u.test(c)) return c;
+    if (letters.has(c)) return letters.get(c);
+    let lo = 0, hi = alphabet.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (compare("\uFDD0" + alphabet[mid], c) <= 0) lo = mid + 1;
+      else hi = mid;
+    }
+    const initial = alphabet[lo - 1] || c;
+    letters.set(c, initial);
+    return initial;
+  }
+  const spell = word => Array.from(word, letter).join("");
+  function makeEntry(sector, stock) {
+    const name = stock ? stock.name : sector.name;
+    const code = stock ? stock.historicalCode || stock.code : sector.id;
+    const base = key(name);
+    const words = base.replace(/银行/g, "YH").replace(/重庆/g, "CQ").replace(/厦门/g, "XM")
+      .replace(/长(?=江|城|安|春|虹|沙|电|航|汽|盛|盈|信|远|白|高|联|青|园|飞|光|华|源|久|川|荣)/g, "C")
+      .replace(/重(?=工|机|汽|装|科|型|卡)/g, "Z").replace(/会稽/g, "KJ")
+      .replace(/东阿/g, "DE").replace(/柏楚/g, "BC").replace(/乐山/g, "LS");
+    const aliases = [key(code), key(code.split(".").reverse().join("")), base, spell(base), spell(words)];
+    if (stock) {
+      const stripped = words.replace(/^(?:XD|XR|DR)?ST|^(?:XD|XR|DR)/, "");
+      aliases.push(key(code.split(".")[0]), spell(stripped));
+    }
+    return { name, code, sector, stock, keys: [...new Set(aliases)] };
+  }
+  function indexDay(snapshot) {
+    const items = [];
+    for (const sector of snapshot.sectors) {
+      items.push(makeEntry(sector));
+      for (const stock of sector.stocks) items.push(makeEntry(sector, stock));
+    }
+    return items;
+  }
+  function matchRank(item, query) {
+    if (item.keys.includes(query)) return 0;
+    if (item.keys.some(value => value.startsWith(query))) return 1;
+    return item.keys.some(value => value.includes(query)) ? 2 : 3;
+  }
+  function search(entries, query, current) {
+    const q = key(query);
+    if (!q) return current ? entries.filter(item => item.sector.id === current) : entries;
+    return entries.map(item => ({ item, rank: matchRank(item, q) }))
+      .filter(x => x.rank < 3)
+      .sort((a, b) => a.rank - b.rank || a.item.code.localeCompare(b.item.code))
+      .map(x => x.item);
+  }
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { indexDay, search };
+    return;
+  }
   const data = window.terminalSearch;
   const opener = document.getElementById("openLocator");
   if (!data || !opener) return;
@@ -13,8 +73,8 @@
   dialog.id = "locatorDialog";
   dialog.setAttribute("aria-labelledby", "locatorTitle");
   dialog.innerHTML = `
-    <header><strong id="locatorTitle">代码定位</strong><time></time><button type="button" aria-label="关闭代码定位">Esc</button></header>
-    <input type="search" aria-label="输入代码、行业或证券简称" role="combobox" aria-controls="locatorResults" aria-autocomplete="list" aria-expanded="true" placeholder="输入代码、行业或证券简称" autocomplete="off" spellcheck="false">
+    <header><strong id="locatorTitle">全市场定位</strong><time></time><button type="button" aria-label="关闭全市场定位">Esc</button></header>
+    <input type="search" aria-label="输入代码、拼音首字母或名称" role="combobox" aria-controls="locatorResults" aria-autocomplete="list" aria-expanded="true" placeholder="输入代码、拼音首字母或名称" autocomplete="off" spellcheck="false">
     <div class="locatorColumns" aria-hidden="true"><span>代码</span><span>名称</span><span>行业</span></div>
     <div id="locatorResults" role="listbox" aria-label="定位结果"></div>
     <footer><span role="status"></span><span>↑ ↓ 选择　↵ 定位</span></footer>`;
@@ -23,34 +83,13 @@
   const results = dialog.querySelector("#locatorResults");
   const status = dialog.querySelector('[role="status"]');
   const limit = 40;
+  const indices = new WeakMap();
   let entries = [],
     matches = [],
     selected = 0,
-    day = "";
+    day = "",
+    indexedSnapshot;
 
-  function key(text) {
-    return text.normalize("NFKC").toUpperCase().replace(/[\s.]/g, "");
-  }
-  function makeEntry(sector, stock) {
-    const name = stock ? stock.name : sector.name;
-    const code = stock ? stock.code : sector.id;
-    const fullCode = key(code);
-    const marketCode = code.includes(".") ? key(code.split(".").reverse().join("")) : fullCode;
-    return { name, code, sector, stock, keys: [fullCode, marketCode, key(name)] };
-  }
-  function indexDay(snapshot) {
-    const items = [];
-    for (const sector of snapshot.sectors) {
-      items.push(makeEntry(sector));
-      for (const stock of sector.stocks) items.push(makeEntry(sector, stock));
-    }
-    return items;
-  }
-  function matchRank(item, query) {
-    if (item.keys.includes(query)) return 0;
-    if (item.keys.some((value) => value.startsWith(query))) return 1;
-    return item.keys.some((value) => value.includes(query)) ? 2 : 3;
-  }
   function highlight(index) {
     if (!matches.length) {
       input.removeAttribute("aria-activedescendant");
@@ -64,18 +103,9 @@
     row.scrollIntoView({ block: "nearest" });
   }
   function refresh() {
-    const query = key(input.value.trim());
+    const query = input.value.trim();
     const current = document.querySelector('[data-sector][aria-selected="true"]')?.dataset.sector;
-    let ranked;
-    if (query) {
-      ranked = entries
-        .map((item) => ({ item, rank: matchRank(item, query) }))
-        .filter((x) => x.rank < 3)
-        .sort((a, b) => a.rank - b.rank || a.item.code.localeCompare(b.item.code))
-        .map((x) => x.item);
-    } else {
-      ranked = current ? entries.filter((item) => item.sector.id === current) : entries;
-    }
+    const ranked = search(entries, query, current);
     matches = ranked.slice(0, limit);
     const fragment = document.createDocumentFragment();
     for (const [index, item] of matches.entries()) {
@@ -96,7 +126,7 @@
     results.replaceChildren(fragment);
     if (!matches.length) {
       const empty = document.createElement("p");
-      empty.textContent = data.current(day).sectors.some((s) => s.stocks.length)
+      empty.textContent = indexedSnapshot.sectors.some((s) => s.stocks.length)
         ? "当日收录的股票及行业中没有匹配项"
         : "当天仅有行业数据，可输入行业名称或代码";
       results.append(empty);
@@ -110,8 +140,11 @@
   }
   function open(query = "") {
     day = document.getElementById("day").value;
-    if (!data.current(day)) return;
-    entries = indexDay(data.current(day));
+    const snapshot = data.current(day);
+    if (!snapshot) return;
+    indexedSnapshot = snapshot;
+    if (!indices.has(snapshot)) indices.set(snapshot, indexDay(snapshot));
+    entries = indices.get(snapshot);
     dialog.querySelector("time").textContent = day;
     input.value = query;
     dialog.showModal();
@@ -120,7 +153,7 @@
   }
   function choose(index) {
     const item = matches[index];
-    if (!item) return;
+    if (!item || data.current(day) !== indexedSnapshot) return;
     dialog.close();
     document.dispatchEvent(
       new CustomEvent("terminal:locate", {
@@ -130,7 +163,15 @@
   }
   opener.addEventListener("click", () => open());
   dialog.querySelector("header button").addEventListener("click", () => dialog.close());
-  input.addEventListener("input", refresh);
+  input.addEventListener("input", event => { if (!event.isComposing) refresh(); });
+  input.addEventListener("compositionend", refresh);
+  dialog.addEventListener("close", () => {
+    // Do not hold a prior day's entire quote matrix in memory.
+    if (!dialog.open) {
+      indexedSnapshot = null;
+      entries = matches = [];
+    }
+  });
   input.addEventListener("keydown", (event) => {
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === "Escape") {
@@ -155,7 +196,8 @@
       event.isComposing ||
       event.keyCode === 229 ||
       document.querySelector("dialog[open]") ||
-      event.altKey
+      event.altKey ||
+      event.target.closest("textarea,[contenteditable=true]")
     )
       return;
     const shortcut = (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "k";

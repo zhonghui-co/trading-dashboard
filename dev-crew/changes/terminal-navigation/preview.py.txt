@@ -1,0 +1,124 @@
+"""Local demonstration of the proposed header. No production services or accounts are modified."""
+import argparse
+import http.client
+import json
+import sys
+import webbrowser
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT))
+
+import dashboard
+import terminal_data
+
+PREVIOUS, TARGET = "2026-12-04", "2026-12-07"
+LANDING = "/?feed=native&code=000158.SZ"
+STATES = ("funds", "benchmark", "checking", "ready")
+
+
+class Preview(dashboard.Handler):
+    def log_message(self, *args):
+        pass
+
+    def page(self, content, kind="text/html"):
+        self.send_bytes(200, content.encode(), kind + "; charset=utf-8", self.command == "HEAD")
+
+    def do_GET(self):
+        if not self.local_host():
+            return self.json_response({}, 403)
+        url = urlsplit(self.path)
+        path, args = url.path, parse_qs(url.query)
+        ready = self.server.phase == "ready"
+        cutoff = TARGET if ready else PREVIOUS
+        if path == "/demo/stage":
+            return self.json_response({"sample": "navigation", "stage": self.server.phase})
+        if path == "/":
+            source = (ROOT / "terminal.html").read_text()
+            source = source.replace("</head>", '<link rel="stylesheet" href="/demo/preview.css"></head>')
+            source = source.replace('<script src="/ui/terminal.js">', '<script src="/demo/header.js"></script><script src="/ui/terminal.js">')
+            source = source.replace("</body>", '<script src="/demo/panels.js"></script></body>')
+            return self.page(source)
+        if path in {"/demo/preview.css", "/demo/header.js", "/demo/panels.js"}:
+            return self.file(HERE, Path(path).name)
+        if path == "/ui/terminal-search.js":
+            # Reuse keyboard handling and selection. The extra search keys only exist on this preview port.
+            js = (ROOT / path[1:]).read_text().replace("marketCode, key(name)]", "marketCode, key(name), ...demoInitials(name)]")
+            js = js.replace("代码定位", "全市场定位").replace("输入代码、行业或证券简称", "代码、拼音首字母或名称")
+            return self.page(js, "application/javascript")
+        if path == "/ui/terminal.js":
+            js = (ROOT / path[1:]).read_text()
+            anchor = 'document.addEventListener("terminal:locate", (ev) => locate(ev.detail));'
+            if anchor not in js:
+                return self.json_response({"error": "终端定位接口已更新，请同步样稿。"}, 409)
+            return self.page(js.replace(anchor, (HERE / "return.js").read_text()), "application/javascript")
+        if path == "/terminal/api/calendar":
+            result = terminal_data.calendar("native")
+            days = [d for d in result["days"] if d <= cutoff]
+            latest = days[-1] if days else None
+            return self.json_response(dict(result, days=days, latest=latest, latestFull=latest))
+        if path in {"/terminal/api/snapshot", "/terminal/api/interval", "/terminal/api/charts"}:
+            if (args.get("feed") != ["native"] or not args.get("day")
+                    or any(day > cutoff for key in ("day", "start", "end") for day in args.get(key, []))):
+                return self.json_response({"error": "样稿中该日尚未核验。", "through": cutoff}, 409)
+            return super().do_GET()
+        if path == "/trade/active":
+            return self.json_response([])
+        if path == "/journal":
+            source = (ROOT / "index.html").read_text()
+            return self.page(source.replace("</head>", "<style>#daily,header nav{display:none!important}</style></head>"))
+        if path in {"/desk/coverage", "/legacy/market-history.json"}:
+            return self.json_response({})
+        if path in {"/desk/journal", "/desk/days"}:
+            return self.json_response({"history": []} if path.endswith("journal") else [])
+        if path in dashboard.TERMINAL_ASSETS or path in {
+            "/ui/style.css", "/ui/app.js", "/knowledge/rules.json", "/knowledge/sources.json",
+            "/desk/source", "/desk/philosophy",
+            "/workbench/assets/course.html", "/workbench/assets/course-workflow.html"
+        } or path.startswith("/workbench/assets/reading/"):
+            return super().do_GET()
+        return self.json_response({"error": "导航样稿未开放此功能。"}, 404)
+
+    def do_POST(self):
+        # Only advance a simulated state. No data refreshes or ledger writes.
+        if not self.local_host() or self.headers.get("Origin") != "http://" + self.headers.get("Host", ""):
+            return self.json_response({}, 403)
+        if self.path == "/demo/fail" and self.server.phase == "checking":
+            self.server.phase = "failed"
+        elif self.path == "/demo/next" and self.server.phase == "failed":
+            self.server.phase = "checking"
+        elif self.path == "/demo/next":
+            i = STATES.index(self.server.phase)
+            self.server.phase = STATES[min(len(STATES) - 1, i + 1)]
+        elif self.path == "/demo/reset":
+            self.server.phase = STATES[0]
+        else:
+            return self.json_response({"error": "导航样稿不保存交易记录。"}, 405)
+        return self.json_response({"stage": self.server.phase})
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="启动本机导航样稿，使用独立端口和模拟更新进度。")
+    parser.add_argument("--port", type=int, default=8766)
+    parser.add_argument("--open", action="store_true")
+    options = parser.parse_args()
+    if not {PREVIOUS, TARGET}.issubset(terminal_data.calendar("native")["days"]):
+        sys.exit("此样稿需要已发布的原生历史样本 2026-12-04、2026-12-07。可直接查看同目录截图。")
+    try:
+        server = dashboard.DashboardServer(("127.0.0.1", options.port), Preview)
+    except OSError:
+        con = http.client.HTTPConnection("127.0.0.1", options.port, timeout=2)
+        con.request("GET", "/demo/stage")
+        if options.open and json.loads(con.getresponse().read()).get("sample") == "navigation":
+            webbrowser.open(f"http://127.0.0.1:{options.port}" + LANDING)
+            sys.exit(0)
+        raise
+    server.phase = STATES[0]
+    url = f"http://127.0.0.1:{server.server_port}" + LANDING
+    print("导航交互样稿 · 模拟更新进度", url, flush=True)
+    if options.open:
+        webbrowser.open(url)
+    with server:
+        server.serve_forever()

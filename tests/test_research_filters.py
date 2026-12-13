@@ -5,8 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-import discovery
-import riskbook
+from app import discovery
+from app import riskbook
 
 
 class CrossSection(unittest.TestCase):
@@ -28,8 +28,8 @@ class CrossSection(unittest.TestCase):
         universe = [sample,{**sample,"code":"y","signals":["DD"]},{**sample,"code":"z","sectorId":"b"}]
         discovery._research.cache_clear()
         self.addCleanup(discovery._research.cache_clear)
-        with patch("opportunity.current",return_value="fixture"), patch("opportunity.board",return_value=board), \
-                patch("opportunity.universe",return_value=universe), patch("rotation.panel",return_value={"rows":[]}):
+        with patch("app.opportunity.current",return_value="fixture"), patch("app.opportunity.board",return_value=board), \
+                patch("app.opportunity.universe",return_value=universe), patch("app.rotation.panel",return_value={"rows":[]}):
             result = discovery.run(day,{})
             self.assertEqual([result[key] for key in ("totalSectors","matchedSectors","universe","inSectors","total")],[2,1,3,2,1])
             frozen = discovery.freeze(day,"x",{})

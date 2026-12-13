@@ -186,7 +186,8 @@ function renderLibrary() {
 }
 byId("query").oninput = byId("view").onchange = renderLibrary;
 const chinaDate = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-openDay(chinaDate);
+const selectedDay = new URLSearchParams(location.search).get("day");
+openDay(/^\d{4}-\d{2}-\d{2}$/.test(selectedDay) ? selectedDay : chinaDate);
 savedDays().catch(e => byId("status").textContent = e.message);
 Promise.all([request("/knowledge/rules.json"),request("/knowledge/sources.json")]).then(([r,s]) => {
   rules = r.rules; sessions = s.sessions; references = s.references; renderLibrary();

@@ -122,7 +122,9 @@ function chart(canvas, rows) {
   const left = 6, top = 12, bottom = h - 12, right = w - 8;
   const step = (right - left) / rows.length;
   const y = value => bottom - (value - min) / (max - min || 1) * (bottom - top);
-  ctx.strokeStyle = "#e1e7df";
+  const palette = getComputedStyle(canvas);
+  const color = key => palette.getPropertyValue("--"+key).trim();
+  ctx.strokeStyle = color("grid");
   for (let i = 0; i <= 3; i++) {
     const py = top + i * (bottom - top) / 3;
     ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke();
@@ -130,12 +132,12 @@ function chart(canvas, rows) {
   rows.forEach((r,i) => {
     if (!r) return;
     const x = left + (i + 0.5) * step;
-    ctx.fillStyle = ctx.strokeStyle = r[3] >= r[0] ? "#ac433e" : "#358466";
+    ctx.fillStyle = ctx.strokeStyle = r[3] >= r[0] ? color("candle-up") : color("candle-down");
     ctx.beginPath(); ctx.moveTo(x,y(r[1])); ctx.lineTo(x,y(r[2])); ctx.stroke();
     const width = Math.max(1, step * .65);
     ctx.fillRect(x - width/2, Math.min(y(r[0]),y(r[3])), width, Math.max(1,Math.abs(y(r[3])-y(r[0]))));
   });
-  ctx.strokeStyle = "#676c89"; ctx.lineWidth = 1.5; ctx.beginPath();
+  ctx.strokeStyle = color("white"); ctx.lineWidth = 1.5; ctx.beginPath();
   let connected = false;
   rows.forEach((r,i) => {
     if (!r || !(r[4] > 0)) { connected = false; return; }
@@ -174,7 +176,7 @@ function renderDay() {
   instrument("all", current.market, i, from);
   instrument("sec", current.sectors[code] || [], i, from);
   $("chart-caption").textContent = showDay(current.dates[from]) + " 至 " + showDay(d) + " · 本年最近 " +
-    (i - from + 1) + " 个归档交易日。红为收涨或平收，绿为收跌，灰线为白线。";
+    (i - from + 1) + " 个归档交易日。红为收涨或平收，绿为收跌，白色曲线为趋势白线。";
   renderFlow(d);
 }
 
@@ -201,6 +203,7 @@ async function renderFlow(d) {
     ["未映射净流入",flow.unmatched_mf],["全市场活跃增量",flow.all_active]];
   $("flow-kpis").replaceChildren(...kpis.map(([label,value]) => {
     const div = document.createElement("div"), b = document.createElement("b");
+    b.className = value>0 ? "up" : value<0 ? "down" : "";
     div.textContent = label; b.textContent = sign(value) + " 亿"; div.append(b); return div;
   }));
   const term = $("query").value.trim().toLowerCase(), sort = $("sort").value;
@@ -221,7 +224,9 @@ async function renderFlow(d) {
     tr.insertCell().append(button); tr.insertCell().textContent = row.l1;
     for (const k of ["mf","mf_5d","active","mf_share","active_share","contrib"]) {
       const suffix = ["mf_share","active_share","contrib"].includes(k) && row[k] != null ? "%" : "";
-      tr.insertCell().textContent = sign(row[k]) + suffix;
+      const cell = tr.insertCell();
+      cell.textContent = sign(row[k]) + suffix;
+      cell.className = row[k]>0 ? "up" : row[k]<0 ? "down" : "";
     }
     return tr;
   }));

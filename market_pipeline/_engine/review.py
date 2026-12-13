@@ -1,0 +1,79 @@
+"""Trading-day evidence from the two project-owned databases, without later bars in candidate selection."""
+import contextlib
+import datetime as dt
+import json
+import sqlite3
+from .store import DB, STATE
+
+@contextlib.contextmanager
+def reader():
+    c=sqlite3.connect(DB.resolve().as_uri()+"?mode=ro",uri=True,timeout=20)
+    try:
+        c.execute("attach database ? as prices",((STATE/"stocks.sqlite").resolve().as_uri()+"?mode=ro",))
+        yield c
+    finally:c.close()
+
+def transitions(c,col):
+    previous=prev_ret=bull=bear_start=None
+    up,down=(6.5,-4.5) if col==0 else (5.4,-2.6)
+    result={}
+    for day,a,b in c.execute("select day,a,b from series where id='ALL' order by day"):
+        v=(a,b)[col]
+        ret=(v/previous-1)*100 if v and previous else None
+        if ret is not None:
+            combined=ret+(prev_ret or 0)
+            if max(ret,combined)>up and bull is not True:
+                result[day]=bear_start if bull is False else None
+                bull=True
+            elif min(ret,combined)<down and bull is not False:
+                bull=False;bear_start=day
+        prev_ret,previous=ret,v
+    return result
+
+def turn(c,day,col,asof,anchors=None):
+    if anchors is None:anchors=transitions(c,col)
+    if day not in anchors or not anchors[day]:return {"day":day,"rows":[],"message":"缺少已确认的上一段空头，无法回放。"}
+    start=anchors[day]
+    window=[d for d, in c.execute("select day from series where id='ALL' and day<? order by day desc limit 5",(day,))]
+    if len(window)<5:return {"day":day,"rows":[],"message":"缺少前五日记录。"}
+    sessions=c.execute("select count(*) from series where id='ALL' and day>=? and day<?",(start,day)).fetchone()[0]
+    # Require coverage on every bear-market session. A suspension or missing line keeps the stock out.
+    rows=c.execute("""with survivors as (
+          select code from prices.metric where day>=? and day<? group by code
+          having count(case when white>yellow then 1 end)=?)
+        select v.code,s.name,m.sector,k.name,
+          (select max(x.day) from prices.metric x where x.code=v.code and x.day>=? and x.day<? and (x.flags&2)!=0)
+        from survivors v join prices.metric t on t.code=v.code and t.day=? and t.white>t.yellow
+        join stock s on s.code=v.code
+        left join member m on m.code=v.code and m.begin<=? and m.end>? and m.sector in (select id from sector where level='L2')
+        left join sector k on k.id=m.sector order by v.code""",(start,day,sessions,window[-1],day,day,day,day)).fetchall()
+    after=[d for d, in c.execute("select day from series where id='ALL' and day>? and day<=? order by day limit 3",(day,asof))]
+    return {"day":day,"start":start,"sessions":sessions,"rows":[list(row) for row in rows],"window":window[-1],"check":after[-1] if len(after)==3 else None}
+
+def cache_db():
+    db=sqlite3.connect(STATE/"reviews.sqlite",timeout=20)
+    db.execute("create table if not exists candidates(rule text,day text,col integer,start text,body text,primary key(rule,day,col,start))")
+    return db
+
+def capture(db,c,day,col,anchors,write=True):
+    start=anchors.get(day)
+    # Share-history repairs preserve the original frozen B1 candidate evidence.
+    key=("白黄线全段-B1课程-v1/SZ-code-change-2",day,col,start or "")
+    row=db is not None and db.execute("select body from candidates where rule=? and day=? and col=? and start=?",key).fetchone()
+    if row:return json.loads(row[0])
+    data=turn(c,day,col,day,anchors)
+    warm,first=c.execute("select count(*),min(day) from series where id='ALL' and day<?",(start or day,)).fetchone()
+    data["dataStart"]=first
+    data["source"]="TuShare"
+    data["frozen"]=bool(write and start and warm>=114)
+    if data["frozen"]:
+        data["frozenAt"]=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        with db:db.execute("insert or ignore into candidates values(?,?,?,?,?)",(*key,json.dumps(data,ensure_ascii=False)))
+    return data
+
+def freeze_known():
+    with contextlib.closing(cache_db()) as db,reader() as c:
+        for col in (0,1):
+            anchors=transitions(c,col)
+            for day,start in anchors.items():
+                if start:capture(db,c,day,col,anchors)

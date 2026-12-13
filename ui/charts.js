@@ -3,8 +3,13 @@
 (function (root) {
   "use strict";
 
-  const up = "#ff7078", down = "#43cda1", ink = "#98a7b8", rule = "#283540";
-  const cyan = "#69c9df", gold = "#e6bd6c", white = "#c9d6e7", violet = "#c7a2ff";
+  // Calculation tests also load the drawing helpers without a browser.
+  const theme = typeof getComputedStyle === "function" ? getComputedStyle(document.documentElement) : null;
+  const colorOf = (name, fallback) => theme?.getPropertyValue("--"+name).trim() || fallback;
+  const up = colorOf("candle-up","#ef4444"), down = colorOf("candle-down","#22c55e");
+  const ink = colorOf("muted","#94a3b8"), rule = colorOf("grid","#1e293b");
+  const cyan = colorOf("cyan","#38bdf8"), gold = colorOf("yellow","#facc15");
+  const white = colorOf("white","#f8fafc"), violet = "#c4b5fd";
   const num = Number.isFinite;
   const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
   const fmt = (v, n = 2) => num(v) ? v.toFixed(n) : "—";
@@ -12,6 +17,56 @@
   const OHLC = b => b && num(b[0]) && num(b[1]) && num(b[2]) && num(b[3]);
   const types = [[2, "B1"], [64, "B2"], [8, "首砖"], [16, "单针"], [128, "DD"]];
   const signalText = bits => types.filter(([bit]) => bits & bit).map(([, text]) => text).join("·");
+  const averages = [[10, white], [20, gold], [40, violet], [60, cyan]];
+  const signed = v => (v > 0 ? "+" : "") + fmt(v);
+
+  // The archived formula has separate display (20/60) and screen (20/70)
+  // conditions. A rising brick is independent of the first-brick flag.
+  function needle(data, i) {
+    const short = data.short?.[i], long = data.long?.[i];
+    if (!num(short) || !num(long)) return null;
+    return short > 20 || long < 60 ? 0 : long >= 70 ? 2 : 1;
+  }
+
+  // A rounded 69.99 must not appear to have reached the 70 screen threshold.
+  function needleValue(value, short) {
+    if (short && value > 20 && value < 20.05) return "＞20";
+    if (!short) for (const level of [60, 70]) {
+      if (value < level && value >= level - .05) return "＜" + level;
+    }
+    return fmt(value, 1);
+  }
+
+  function brickText(data, i) {
+    const value = data.brick?.[i], previous = data.prevBrick?.[i];
+    if (!num(value) || !num(previous)) return "—";
+    if (value === previous) return "平";
+    if (value < previous) return "绿砖";
+    return "红" + (data.redRun?.[i] || "") + (data.flags?.[i] & 8 ? "·首砖" : "");
+  }
+
+  function reading(data, i, indicator, mainLine) {
+    const b = data.bars?.[i];
+    if (!b) return "—";
+    let value;
+    if (indicator === "volume") value = "量 " + fmt(b[4], 0) + " 手";
+    else if (indicator === "needle") {
+      const state = needle(data, i);
+      value = "短 " + needleValue(data.short?.[i], true) + " 长 " + needleValue(data.long?.[i], false) +
+        (state === 2 ? " 双达标" : state === 1 ? " 仅副图" : "");
+    } else if (indicator === "brick") {
+      value = "砖值 " + fmt(data.brick?.[i]) + " " + brickText(data, i);
+    } else if (indicator === "bbi") {
+      const level = data.bbi?.[i];
+      const distance = level > 0 ? (b[3] / level - 1) * 100 : null;
+      value = "BBI " + fmt(level) + (num(distance) ? " " + signed(distance) + "%" : "");
+    } else {
+      const kdj = indicator === "kdj";
+      value = (kdj ? ["k", "d", "j"] : ["dif", "dea", "hist"])
+        .map(key => key.toUpperCase() + " " + fmt(data[key]?.[i], kdj ? 1 : 2)).join(" ");
+    }
+    return value + (mainLine === "ma" ? "" : "　白 " + fmt(b[5]) + " 黄 " + fmt(b[6]));
+  }
 
   // Equivalent to workbench/assets/domain.js trend(), with closes in OHLC slot 3.
   // A later, more extreme point can only replace a swing on its own confirmation day.
@@ -65,6 +120,100 @@
     return clamp(first + Math.floor(offset * (last - first + 1)), first, last);
   }
 
+  // Expose the actual number of visible bars, including very early sessions.
+  // Wheel changes never mutate the replay cutoff or the ranking interval.
+  function wheel(canvas, state, move) {
+    let amount = 0, axis = "", time = -Infinity;
+    canvas.addEventListener("wheel", event => {
+      const view = state();
+      if (!view || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      const {first, last, span} = view;
+      const count = last - first + 1;
+      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      const mode = event.shiftKey || horizontal ? "pan" : "zoom";
+      const delta = (horizontal ? event.deltaX : event.deltaY) * ([1, 20, 90][event.deltaMode] || 1);
+      if (axis !== mode || event.timeStamp - time > 200 || amount * delta < 0) amount = 0;
+      time = event.timeStamp;
+      axis = mode;
+      amount += delta;
+      const unit = mode === "pan" ? 10 : 60;
+      const steps = Math.trunc(amount / unit);
+      if (!steps) return;
+      amount %= unit;
+      const anchor = indexAt(canvas, event, first, last);
+      if (mode === "pan") {
+        const end = clamp(last + steps, count - 1, view.total ? view.total - 1 : Infinity);
+        move(span, end, anchor + end - last);
+      } else {
+        const size = clamp(Math.round(count * 1.2 ** clamp(steps, -5, 5)), 10, 250);
+        move(size, anchor + Math.round((last - anchor + .5) * size / count - .5), anchor);
+      }
+    }, {passive: false});
+  }
+
+  // Keep a single focusable scrollbar while the cursor moves or a new day loads.
+  const timelines = new WeakMap();
+  function timeline(host, days, first, last, move) {
+    if (!host || !days.length) return;
+    const n = days.length, size = last - first + 1;
+    const state = timelines.get(host);
+    if (!state) {
+      host.setAttribute("role", "slider");
+      host.setAttribute("aria-label", "平移联动图窗");
+      host.setAttribute("aria-valuemin", "0");
+      host.tabIndex = 0;
+      host.innerHTML = '<div class="tc-window"><i data-edge="left"></i><i data-edge="right"></i></div>';
+      let drag;
+      host.onpointerdown = event => {
+        if (event.button !== 0) return;
+        const {first, last, days, size, move} = timelines.get(host);
+        const box = host.getBoundingClientRect(), scale = days.length / box.width;
+        const at = Math.floor((event.clientX - box.left) * scale);
+        const edge = event.target.dataset.edge;
+        const end = edge || event.target !== host ? last : clamp(at + Math.floor(size / 2), size - 1, days.length - 1);
+        drag = {x: event.clientX, days, first, end, size, scale, edge};
+        host.setPointerCapture(event.pointerId);
+        if (end !== last) move(size, end);
+      };
+      host.onpointermove = event => {
+        if (!drag || !host.hasPointerCapture(event.pointerId)) return;
+        const {days, first, end, size, scale, edge} = drag;
+        const current = timelines.get(host);
+        if (days !== current.days) return;
+        const offset = Math.round((event.clientX - drag.x) * scale);
+        const min = Math.min(10, days.length);
+        if (edge === "left") current.move(clamp(size - offset, min, Math.min(end + 1, 250)), end);
+        else if (edge === "right") {
+          const next = clamp(size + offset, min, Math.min(days.length - first, 250));
+          current.move(next, first + next - 1);
+        } else current.move(size, clamp(end + offset, size - 1, days.length - 1));
+      };
+      host.onlostpointercapture = () => { drag = null; };
+      host.ondblclick = () => {
+        const {days, move} = timelines.get(host);
+        move(100, days.length - 1);
+      };
+      host.onkeydown = event => {
+        const {days, size, last, move} = timelines.get(host);
+        const target = {ArrowLeft: last - 1, ArrowRight: last + 1, PageDown: last + size,
+          PageUp: last - size, Home: size - 1, End: days.length - 1}[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        event.stopPropagation();
+        move(size, clamp(target, size - 1, days.length - 1));
+      };
+    } else if (state.days === days && state.first === first && state.last === last) return;
+    timelines.set(host, {days, size, first, last, move});
+    host.firstElementChild.style.left = 100 * first / n + "%";
+    host.firstElementChild.style.width = 100 * size / n + "%";
+    const range = days[first] + " 至 " + days[last] + " · " + size + " 根";
+    host.title = range + "。拖动平移，拖两端缩放，双击回到末尾 100 根";
+    host.setAttribute("aria-valuemax", String(n - size));
+    host.setAttribute("aria-valuenow", String(first));
+    host.setAttribute("aria-valuetext", range);
+  }
+
   function surface(canvas, w, h) {
     const ratio = Math.min(root.devicePixelRatio || 1, 2);
     const width = Math.round(w * ratio), height = Math.round(h * ratio);
@@ -114,9 +263,15 @@
     const x = i => x0 + (i - first + 0.5) * gap;
     const inside = i => Number.isInteger(i) && i >= first && i <= last;
     const body = Math.min(16, Math.max(0.7, gap * 0.7));
-    const top = h < 72 ? 5 : mini ? 7 : 13, bottom = h - (h < 68 ? 4 : 18);
-    const study = stock && indicator !== "none" && h > 89;
-    const priceEnd = bottom - (study ? Math.max(26, h * (indicator === "volume" ? .21 : .3)) : 0);
+    const ma = stock && options.mainLine === "ma" && options.showLines !== false;
+    const flow = kind === "sector" && Array.isArray(options.flow) && !mini;
+    const top = h < 72 ? 5 : mini ? 7 : ma && options.showSignals ? 27 : 13;
+    const bottom = h - (h < 68 ? 4 : 18);
+    const study = (stock && indicator !== "none" || flow) && h > 89;
+    const bands = stock && !mini && h >= 150 ? 26 : 0;
+    const studySize = flow ? Math.max(26, h * .25) :
+      Math.max(30, h * (indicator === "volume" ? .21 : .27));
+    const priceEnd = bottom - bands - (study ? studySize : 0);
     const traces = [];
     const values = [];
     const visible = i => OHLC(bars[i]);
@@ -134,8 +289,11 @@
       }
       if (!values.length) return noData(options.empty || "该区间暂无日 K");
       if (options.showLines !== false) {
-        if (stock) traces.push([i => bars[i]?.[5], white], [i => bars[i]?.[6], gold]);
-        else if (whites) traces.push([i => visible(i) ? whites[i] : null, "#a1b2c3"]);
+        if (ma) {
+          for (const [period, color] of averages)
+            traces.push([i => visible(i) ? data["ma" + period]?.[i] : null, color]);
+        } else if (stock) traces.push([i => bars[i]?.[5], white], [i => bars[i]?.[6], gold]);
+        else if (whites) traces.push([i => visible(i) ? whites[i] : null, white]);
       }
     }
     for (const [value] of traces) {
@@ -202,7 +360,7 @@
     if (h >= 68) {
       for (let j = 0; j < count; j++) {
         const i = count === 1 ? last : first + Math.round((n - 1) * j / (count - 1));
-        line(x(i), top, x(i), bottom, "#26323e", 1, [2, 4]);
+        line(x(i), top, x(i), bottom, rule, 1, [2, 4]);
         if (!inside(cursor) || Math.abs(x(i) - x(cursor)) > 48)
           tick(i, j === 0 ? "left" : j === count - 1 ? "right" : "center", ink);
       }
@@ -220,8 +378,15 @@
       line(x0, y(100), x1, y(100), "#73889b", 1, [4, 3]);
     }
     for (const [value, color] of traces) trace(value, color, y, compare ? 1.8 : 1.25);
+    const read = inside(cursor) ? cursor : last;
+    if (ma && !mini && top >= 12) {
+      const block = Math.min(94, (x1 - x0) / 4);
+      averages.forEach(([period, color], index) => {
+        label("MA" + period + " " + fmt(traces[index][0](read)), x0 + block * index, top - 6,
+          color, "left", block - 5);
+      });
+    }
     if (compare && top >= 12) {
-      const read = inside(cursor) ? cursor : last;
       const legend = [
         [shortDay(days[base]) + " 收盘 = 100", ink],
         ["当前 " + fmt(traces[0][0](read)), cyan],
@@ -240,7 +405,7 @@
       let prev = null;
       for (const p of shape.points) {
         if (!inside(p.index) && !inside(p.confirmed)) continue;
-        const color = p.type === "H" ? "#ff9297" : "#4fdbaf";
+        const color = p.type === "H" ? "#ff9297" : "#86efac";
         if (inside(p.index)) {
           const px = x(p.index), py = y(p.value);
           if (prev) line(x(prev.index), y(prev.value), px, py, "#b3c1cdd0", 1, [4, 3]);
@@ -270,7 +435,7 @@
       for (let i = Math.max(first, 1); i <= last; i++) {
         const r = regimes[i];
         if (!r || !regimes[i - 1] || regimes[i - 1] === r) continue;
-        const color = r === "多" ? "#ff9098" : down;
+        const color = r === "多" ? "#fca5a5" : "#86efac";
         line(x(i), top, x(i), priceEnd, color, .85, [2, 3]);
         const px = clamp(x(i), x0 + 12, x1 - 12);
         if (top >= 12 && px - 11 >= edge) {
@@ -307,23 +472,122 @@
         if (cursor === i) note += (note ? "　" : "") + event.text;
       }
     }
+    // Signals stay aligned with their dates even when a different study is open.
+    // A dim tick is a known non-hit, a blank slot means no applicable reading.
+    if (bands) {
+      const firstY = priceEnd + 13, secondY = firstY + 12;
+      for (let i = first; i <= last; i++) {
+        if (!visible(i)) continue;
+        const state = needle(data, i);
+        if (state !== null) {
+          const color = state === 2 ? gold : state === 1 ? cyan : "#364653";
+          rect(x(i) - body / 2, firstY - (state ? 3 : .5), body, state ? 6 : 1, color);
+        }
+        if (num(data.brick?.[i]) && num(data.prevBrick?.[i])) {
+          const rise = data.brick[i] > data.prevBrick[i];
+          rect(x(i) - body / 2, secondY - (rise ? 3 : .5), body, rise ? 6 : 1, rise ? up : "#364653");
+          if (flags?.[i] & 8) rect(x(i) - body / 2, secondY - 4, body, 2, gold);
+        }
+      }
+      const state = needle(data, read);
+      label("针 " + (state === null ? "—" : state === 2 ? "选" : state === 1 ? "图" : "·"),
+        x1 + 4, firstY, state === 2 ? gold : state === 1 ? cyan : ink);
+      const text = brickText(data, read);
+      label(text.includes("首砖") ? text : "砖 " + (text === "绿砖" ? "绿" : text),
+        x1 + 4, secondY, text.startsWith("红") ? up : ink, "left", w - x1 - 5);
+      const stateNote = days[read] + "　短端 " + needleValue(data.short?.[read], true) +
+        "　长端 " + needleValue(data.long?.[read], false) +
+        "　上砖 " + fmt(data.prevBrick?.[read]) + "　当砖 " + fmt(data.brick?.[read]) +
+        "\n短端≤20，长端≥60 亮蓝，≥70 亮黄。砖值连升计红砖，金边标出首砖。";
+      canvas.title = stateNote;
+    }
     if (study) {
-      const a = priceEnd + 6;
+      const a = priceEnd + bands + 6;
       line(x0, a, x1, a, rule);
-      if (indicator === "volume") {
+      if (flow) {
+        const values = options.flow.slice(first, last + 1).filter(num);
+        const maxFlow = Math.max(...values.map(Math.abs), 0);
+        const middle = (a + bottom) / 2;
+        line(x0, middle, x1, middle, "#526574");
+        for (let i = first; i <= last; i++) {
+          const value = options.flow[i];
+          if (!num(value)) continue;
+          const height = maxFlow ? (middle - a - 1) * value / maxFlow : 0;
+          rect(x(i) - body / 2, middle, body, height ? -height : 1, value > 0 ? up : value < 0 ? down : white);
+        }
+        if (!values.length) label("该段缺资金净额", x0, a + 9);
+        label("净额 / 亿", x1 + 4, a + 4);
+        const value = options.flow[read];
+        label(signed(value), x1 + 4, bottom - 4, value > 0 ? up : value < 0 ? down : ink, "left", w - x1 - 5);
+      } else if (indicator === "volume") {
         let maxVolume = null;
         for (let i = first; i <= last; i++) if (num(bars[i]?.[4])) maxVolume = Math.max(maxVolume, bars[i][4]);
         for (let i = first; i <= last; i++) {
           const b = bars[i];
           if (!OHLC(b) || !num(b[4]) || !maxVolume) continue;
           const height = b[4] / maxVolume * (bottom - a - 1);
-          rect(x(i) - body / 2, bottom - height, body, height, b[3] >= b[0] ? "#ce656d" : "#38a984");
+          rect(x(i) - body / 2, bottom - height, body, height, b[3] >= b[0] ? up : down);
         }
         label("量 / 手", x1 + 4, a + 6);
         if (maxVolume == null) label("缺成交量", x0, a + 8);
         else if (bottom - a > 26) {
           const peak = maxVolume > 10000 ? fmt(maxVolume / 10000, 1) + "万" : fmt(maxVolume, 0);
           label(peak, x1 + 4, a + 19, ink, "left", w - x1 - 6);
+        }
+      } else if (indicator === "needle") {
+        const sy = v => a + (100 - v) / 120 * (bottom - a);
+        let available = false;
+        for (let i = first; i <= last; i++) {
+          const state = needle(data, i);
+          if (state === null) continue;
+          available = true;
+          if (state) rect(x(i) - body / 2, sy(0), body, bottom - sy(0), state === 2 ? gold : cyan);
+        }
+        for (const level of [20, 60, 70]) line(x0, sy(level), x1, sy(level), "#465769", 1, [2, 2]);
+        trace(i => data.short?.[i], white, sy);
+        trace(i => data.long?.[i], up, sy);
+        label("短3 ≤20", x1 + 4, a + 5, white);
+        if (bottom - a >= 42) {
+          label("长21", x1 + 4, a + 17, up);
+          label("图 ≥60", x1 + 4, bottom - 17, cyan);
+        }
+        label("选 ≥70", x1 + 4, bottom - 5, gold);
+        if (!available) label("单针短长端不足", x0, a + 8);
+      } else if (indicator === "brick") {
+        const pairs = [];
+        for (let i = first; i <= last; i++) {
+          const previous = data.prevBrick?.[i], current = data.brick?.[i];
+          if (num(current) && num(previous)) pairs.push([i, previous, current]);
+        }
+        if (!pairs.length) label("缺连续砖值", x0, a + 8);
+        else {
+          const max = Math.max(...pairs.map(([, prev, cur]) => Math.max(prev, cur)), 1);
+          const sy = v => bottom - 1 - v / max * (bottom - a - 3);
+          for (const [i, prev, cur] of pairs) {
+            const y0 = sy(Math.max(prev, cur)), height = Math.max(1, Math.abs(sy(cur) - sy(prev)));
+            rect(x(i) - body / 2, y0, body, height, cur > prev ? up : cur < prev ? down : ink);
+          }
+          label(fmt(max, 1), x1 + 4, a + 5);
+          label("砖值 0", x1 + 4, bottom - 5);
+        }
+      } else if (indicator === "bbi") {
+        const values = [];
+        for (let i = first; i <= last; i++) {
+          if (visible(i) && num(data.bbi?.[i])) values.push(bars[i][3], data.bbi[i]);
+        }
+        if (!values.length) label("BBI 需 24 根同口径日 K", x0, a + 8);
+        else {
+          const high = Math.max(...values), low = Math.min(...values);
+          const sy = v => high === low ? (a + bottom) / 2 : a + 2 + (high - v) / (high - low) * (bottom - a - 4);
+          trace(i => num(data.bbi?.[i]) ? bars[i]?.[3] : null, white, sy);
+          trace(i => data.bbi?.[i], gold, sy);
+          label("收盘", x1 + 4, a + 5, white);
+          label("BBI", x1 + 4, bottom - 5, gold);
+          const close = bars[read]?.[3], bbi = data.bbi?.[read];
+          if (bottom - a >= 36 && num(close) && num(bbi)) {
+            label(close > bbi ? "线上" : close < bbi ? "线下" : "平线", x1 + 4, (a + bottom) / 2,
+              close > bbi ? up : close < bbi ? down : ink);
+          }
         }
       } else {
         const kdj = indicator === "kdj";
@@ -342,7 +606,6 @@
             label(String(level), x1 + 4, sy(level));
           }
           let left = x0;
-          const read = inside(cursor) ? cursor : last;
           for (const [j, f] of fields.entries()) {
             const color = [white, gold, violet][j];
             if (f === "hist") {
@@ -371,7 +634,7 @@
       if (cursor !== pin) line(x(cursor), top, x(cursor), bottom, "#b8c9d6", 1, [3, 2]);
     }
     if (note && !mini) {
-      canvas.title = note;
+      canvas.title = [note, canvas.title].filter(Boolean).join("\n");
       const width = Math.min(x1 - x0, ctx.measureText(note).width + 12);
       const px = x(cursor) > (x0 + x1) / 2 ? x0 : x1 - width;
       rect(px, 0, width, 15, "#1b3041");
@@ -466,6 +729,7 @@
         change.textContent = num(pct) ? (pct > 0 ? "+" : "") + fmt(pct) + "%" : "—";
         change.className = pct > 0 ? "up" : pct < 0 ? "down" : "";
         draw(canvas, {kind, days, bars, first, last, cursor: read, mini: true,
+          stock: stock ? data : null, mainLine: opts.mainLine,
           from: opts.from, to: opts.to, pin: opts.pin, white: data.white || item.white,
           asOf, showStructure: opts.showStructure, showLines: opts.showLines});
       }
@@ -613,5 +877,5 @@
     focusMatrix();
   }
 
-  root.TradeCharts = {draw, indexAt, structure, grid, clearGrid, gridActive};
+  root.TradeCharts = {draw, reading, indexAt, wheel, timeline, structure, grid, clearGrid, gridActive};
 })(globalThis);

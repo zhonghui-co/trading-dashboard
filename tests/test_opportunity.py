@@ -5,7 +5,7 @@ import unittest
 from contextlib import contextmanager
 from unittest.mock import patch
 
-import opportunity as research
+from app import opportunity as research
 
 
 class ResearchViews(unittest.TestCase):
@@ -65,7 +65,7 @@ class ResearchViews(unittest.TestCase):
             cache.cache_clear()
             self.addCleanup(cache.cache_clear)
         for target, setting in (("review.reader", reader), ("current", lambda: "20260603-deafcafe")):
-            mock = patch("opportunity." + target, setting)
+            mock = patch("app.opportunity." + target, setting)
             mock.start()
             self.addCleanup(mock.stop)
 

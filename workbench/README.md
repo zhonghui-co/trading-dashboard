@@ -6,13 +6,11 @@
 
 日常从 trading-dashboard 目录使用统一启动器。工作台主页是同一服务的 `/workbench/`。在开发中单独运行子应用时，从 trading-dashboard 执行 `python3 -m workbench.service --port 8765`，浏览器打开 `http://127.0.0.1:8765/workbench/`。Python 需 3.9 或更高版本。单独服务只挂载子应用。
 
-默认读取 trading-dashboard 同级的 trending-trade 目录。目录移动后，可在启动前把 `TRADING_DATA_ROOT` 指向含有 `data/current.js`、`data/releases/`、`state/tushare/` 的行情根目录。行情更新仍由原项目完成，统一工作台按已发布版本只读访问。完整教材和分场原稿也从该安装的 `assets/course.html` 和 `assets/reading/` 加载。行情目录缺失时，页面会提示接入方式。
+行情与终端共用项目的独立发布版本，默认目录为 `.local/market/`，可通过 `TRADING_MARKET_HOME` 指定独立行情目录。教材和附件从本仓库 [assets/](assets/) 与 [knowledge/](../knowledge/README.md) 加载，脱离行情目录仍可查阅。
 
 ## 刷新盘后行情
 
-从 trading-dashboard 目录运行 `python3 -m workbench.refresh`，可预览目标行情目录和作业。实际更新用 `python3 -m workbench.refresh --apply`。它在该目录调用原有 `jobs.py daily`，沿用该项目的行情源配置、作业锁、计算、发布和收盘核验。完成后刷新页面获取新版本。
-
-已有行情需要重新核验时，可预览 `python3 -m workbench.refresh --verify-only`，或加 `--apply` 调用 `jobs.py verify`。核验可能从行情源补取缺失字段并写入质量记录。命令透传发布器的退出状态，65 表示收盘质量待核验，69 表示行情源暂时不可达，75 表示已有作业占用。这两个作业只运行一次，邮件和定时任务由原发布器的其他入口单独管理。应用的可写作业需要完整的行情发布器安装。
+日常从正式首页查看进度和缺项。首次迁入与凭证配置见 [项目说明](../README.md)。兼容命令 `python3 -m workbench.refresh` 只读展示状态，加 `--apply` 运行独立更新，再加 `--verify-only` 强制复核修订。结果未就绪时写入命令返回 65。
 
 ## 账本和日期
 

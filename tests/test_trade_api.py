@@ -69,7 +69,7 @@ class TradeRoutes(unittest.TestCase):
         trusted = dict(day=day, source="测试归档", market={"regime":"空"}, sector={"name":"设备"},
                        stock={"code":code, "name":"观察样本"})
         cmd = self.observe(code, day)
-        with patch("opportunity.freeze", return_value=trusted) as freeze:
+        with patch("app.opportunity.freeze", return_value=trusted) as freeze:
             self.call("/trade/cases", payload=cmd, expected=403, origin="http://other.example")
             freeze.assert_not_called()
             first = self.call("/trade/cases", payload=cmd, expected=201)
@@ -89,13 +89,54 @@ class TradeRoutes(unittest.TestCase):
         self.call("/trade/cases", query={"day":"2026-06-02","book":"unknown"}, expected=400)
         self.call("/trade/other", expected=404)
 
+    def test_pending_session_stays_closed_even_to_v6_and_direct_urls(self):
+        day = "2026-12-08"
+        pending = dict(stage="blocked", targetDay=day, verifiedDay=None, details=["仅缺基准"])
+        # Reproduce the pending window even after the local feed advances past Dec 8.
+        previous = dict(archiveDay="2026-12-07", verifiedDay=None, verifiedFrom=None)
+        with patch("market_pipeline.status",return_value=pending), \
+                patch("app.market_access.release_info",return_value=previous):
+            self.assertEqual(self.call("/terminal/api/status"), pending)
+            for path in ["/terminal/api/snapshot", "/terminal/api/charts", "/terminal/api/flows",
+                         "/terminal/api/interval", "/trade/market","/trade/security","/trade/cases",
+                         "/trade/rotation", "/trade/discover","/trade/candidates"]:
+                data = self.call(path, query={"day":day, "feed":"v6"}, expected=409)
+                self.assertIn("数据未齐",data["error"])
+                self.assertNotIn("sectors",data)
+            self.call("/api/history/search?asof=20261208", expected=409)
+            self.call("/legacy/market-history.json",expected=409)
+            self.call("/trade/cases", payload=self.observe("600000.SH", day),expected=409)
+            for path in ["/terminal/api/calendar", "/trade/defaults"]:
+                self.assertTrue(all(d < day for d in self.call(path,query={"feed":"v6"})["days"]))
+            self.call("/terminal/api/retry", payload={}, origin="https://example.org", expected=403)
+            with patch("market_pipeline.retry",return_value=pending) as retry:
+                self.assertEqual(self.call("/terminal/api/retry",payload={}),pending)
+                retry.assert_called_once()
+
+    def test_unavailable_generation_and_empty_market(self):
+        self.call("/terminal/api/calendar?feed=native&release=20261207-ffffffff", expected=409)
+        with tempfile.TemporaryDirectory() as home, patch.dict("os.environ", {"TRADING_MARKET_HOME":home}):
+            calendar = self.call("/terminal/api/calendar?feed=native")
+            self.assertEqual(calendar["days"],[])
+            self.assertIsNone(calendar["latestFull"])
+            self.assertEqual(self.call("/terminal/api/status")["stage"],"empty")
+            self.assertFalse(self.call("/trade/defaults")["partialDays"])
+
+    def test_legacy_chart_names_follow_the_asof_date(self):
+        if not current() or "2000-01-04" not in self.call("/terminal/api/calendar?feed=native")["days"]:
+            self.skipTest("需要 2000 年历史样本")
+        sec = self.call("/api/history/000001.SZ?asof=20000104&start=20000104")["stock"]
+        self.assertEqual(sec["name"], "深发展A")
+        self.assertIsNone(sec["delisted"])
+        self.call("/api/history/600519.SH?asof=19901219",expected=404)
+
     def test_launcher_recognizes_own_history_endpoint(self):
         self.assertTrue(running_terminal(self.port))
         self.call("/terminal/api/calendar", query={"feed":"invalid"}, expected=400)
 
     def test_terminal_routes_and_evidence_are_as_of(self):
         if not current() or not store.DB.is_file() or not (store.STATE / "stocks.sqlite").is_file():
-            self.skipTest("需要同级发布的市场与证券历史库。")
+            self.skipTest("需要导入市场与证券历史库。")
         day, code = "2025-06-24", "688230.SH"
         info = self.call("/terminal/api/calendar")
         if day not in info["days"] or day in info["partialDays"]:

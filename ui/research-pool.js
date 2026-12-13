@@ -33,20 +33,27 @@
     toastTimer = setTimeout(() => { area.textContent = ""; }, 3800);
   }
 
+  // The isolated file:// course fixture can open this component without a server.
+  const workspace=window.TradingWorkspace;
+  const standalone=location.protocol==="file:" && !workspace;
   function journal(c) {
-    if (cached?.day === c.day && cached.book === c.book) return cached;
+    const version=workspace?.version(c.book,c.day);
+    if (cached?.day === c.day && cached.book === c.book && cached.version===version) return cached;
     readError = false;
     const entries = [], groups = new Map([[DEFAULT_GROUP, new Map()]]);
     try {
-      const root = prefix(c);
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key?.startsWith(root)) continue;
-        try {
-          const e = JSON.parse(localStorage.getItem(key));
-          if (isoDay(e?.day) && e.day <= c.day && typeof e.group === "string" &&
-              (!e.published || isoDay(e.published) && e.published <= e.day)) entries.push(e);
-        } catch { readError = true; }
+      if (standalone) {
+        const root = prefix(c);
+        for (let i=0; i<localStorage.length; i++) {
+          const key=localStorage.key(i);
+          if (key?.startsWith(root)) {
+            const item=JSON.parse(localStorage.getItem(key));
+            if (isoDay(item?.day) && item.day<=c.day && (!item.published || item.published<=item.day)) entries.push(item);
+          }
+        }
+      } else {
+        for(const row of workspace.records(c.book,c.day,"entries")) entries.push(row);
+        readError=version===undefined;
       }
     } catch { readError = true; }
     entries.sort((a,b) => a.day.localeCompare(b.day) || a.saved - b.saved);
@@ -54,25 +61,40 @@
       if (!groups.has(e.group)) groups.set(e.group, new Map());
       if (e.kind === "member") groups.get(e.group).set(keyOf(e), e);
     }
-    cached = { day: c.day, book: c.book, entries, groups };
+    cached = { day: c.day, book: c.book, version, entries, groups };
     return cached;
   }
 
-  function append(c, data) {
+  function append(c, data, done) {
     const last = journal(c).entries.at(-1);
     const saved = Math.max(Date.now(), (last?.saved || 0) + 1);
     const id = saved + "-" + Math.random().toString(36).slice(2);
     const record = { ...data, day: c.day, saved, id };
-    try {
-      // Separate keys keep concurrent additions from other tabs intact.
-      localStorage.setItem(prefix(c) + id, JSON.stringify(record));
-    } catch {
-      const message = "未保存。请检查浏览器站点存储权限与剩余空间。";
-      if (editor.open) editor.querySelector("output").textContent = message;
+    const form=editor.open ? editor.querySelector("form") : null;
+    const finish=()=>{
+      if (form) form.inert=false;
+      cached=null;
+      if (context().book===c.book && context().day===c.day) done();
+    };
+    const fail=message=>{
+      if (form) form.inert=false;
+      if (form && editor.open && form.isConnected) form.querySelector("output").textContent = message;
       else notice(message);
-      return false;
+    };
+    if (!standalone) {
+      const sent=workspace.write(c.book,c.day,"entries",record,finish,fail);
+      if (sent) {
+        if (form) {
+          form.querySelector("output").textContent="正在保存到本机…";
+          form.inert=true;
+        }
+        else notice("正在保存研究记录…");
+      }
+      return sent;
     }
-    cached = null;
+    try { localStorage.setItem(prefix(c)+id,JSON.stringify(record)); }
+    catch { fail("未保存，请检查浏览器站点存储权限。"); return false; }
+    finish();
     return true;
   }
 
@@ -197,13 +219,13 @@
     if (isStarred()) { notice(m.name + " 已在自选"); return true; }
     const data = { ...m, ...identity(c,c), kind:"member", group:DEFAULT_GROUP,
       archived:false, baseline:quote(resolve(c,c).stock) };
-    if (!append(c, data)) return false;
-    chooseGroup(c, DEFAULT_GROUP);
-    selected = c.code;
-    refresh();
-    api.onChange?.();
-    notice(data.name + " 已加入自选");
-    return true;
+    return append(c,data,()=>{
+      chooseGroup(c, DEFAULT_GROUP);
+      selected = c.code;
+      refresh();
+      api.onChange?.();
+      notice(data.name + " 已加入自选");
+    });
   }
 
   function endpoints(c) {
@@ -393,7 +415,7 @@
         <button data-rp="close" aria-label="关闭研究组合">✕</button></div>
       <div class="rp-top">${directionsTable(c,range,groups)}</div>
       <div class="rp-bottom">${queue(c,rows)}${track(c,row)}</div>
-      <div class="rp-footer"><span>本浏览器 · ${bookLabel(c)}记录</span>
+      <div class="rp-footer"><span>${standalone ? "本浏览器" : "本机研究库"} · ${bookLabel(c)}记录</span>
         <span>来源为终端收盘快照。超额为同行情口径的行业活跃市值涨幅减全 A 涨幅，单位为百分点。广度、资金按截止日去重行业统计。</span>
         <output data-rp-message>${readError ? "部分本地记录读取失败" : ""}</output></div>`;
     panel.querySelectorAll("[data-scroll]").forEach(el => {
@@ -487,14 +509,18 @@
         baseline:quote(resolve(c,m).stock) });
     }
     if (kind === "event") Object.assign(entry, { note:fields.note, status:fields.status, follows:previous?.id });
-    if (!append(c,entry)) return;
-    editor.close();
-    chooseGroup(c,name);
-    selected = keyOf(m) || "";
-    if (kind !== "event") { industry = ""; mode = "全部"; }
-    refresh();
-    api.onChange?.();
-    notice(name + " · 已保存");
+    const original=draft;
+    append(c,entry,()=>{
+      if (original===draft) {
+        editor.close();
+        chooseGroup(c,name);
+        selected = keyOf(m) || "";
+        if (kind !== "event") { industry = ""; mode = "全部"; }
+      }
+      refresh();
+      api.onChange?.();
+      notice(name + " · 已保存");
+    });
   }
 
   function add(type = "stock") {
@@ -549,10 +575,11 @@
         case "edit": return edit("member",member);
         case "event": return edit("event",member);
         case "archive":
-          if (!append(c,{...member, archived:true, baseline:quote(resolve(c,member).stock)})) return;
-          api.onChange?.();
-          render();
-          return notice("已移出，可从「已移出」恢复。");
+          return append(c,{...member, archived:true, baseline:quote(resolve(c,member).stock)},()=>{
+            api.onChange?.();
+            render();
+            notice("已移出，可从「已移出」恢复。");
+          });
         default: if (!row?.dataset.member) return;
       }
     }
@@ -591,8 +618,9 @@
     panel.addEventListener("keydown",keyboard);
     editor.addEventListener("click", e => { if (e.target.closest("[data-cancel]")) editor.close(); });
     editor.addEventListener("submit",save);
+    editor.addEventListener("cancel", e => { if (editor.querySelector("form")?.inert) e.preventDefault(); });
     editor.addEventListener("keydown", e => e.stopPropagation());
-    window.addEventListener("storage", e => {
+    if (standalone) window.addEventListener("storage", e => {
       if (!e.key || e.key.startsWith(PREFIX)) {
         cached = null;
         if (!editor.open) refresh();

@@ -13,12 +13,13 @@
   // Keep that market basis on old links. New links always specify their feed.
   const legacyWindow = !params.has("feed") && params.has("start") && params.has("end") && params.get("day") >= "2010-01-04";
   let feed = params.get("feed") === "v6" || legacyWindow ? "v6" : "native";
-  const feedName = (id) => id === "native" ? "trending-trade" : "v6";
+  const feedName = (id) => id === "native" ? "原生历史" : "v6";
   function changeFeed(to, target) {
     const q = new URLSearchParams(location.search);
     q.set("feed", to);
+    for (const key of ["scan", "segBand", "segPivot", "segFlags", "segScope", "segSort"]) q.delete(key);
     if (target) {
-      for (const key of ["day", "code", "start", "end", "pin", "mode", "span", "sectorId", "cursor", "viewEnd"]) {
+      for (const key of ["day", "code", "start", "end", "pin", "mode", "span", "sectorId", "cursor", "viewEnd", "mainLine", "indicator", "release"]) {
         const name = key === "sectorId" ? "sector" : key;
         if (target[key]) q.set(name, target[key]);
         else q.delete(name);
@@ -48,7 +49,7 @@
       .join("");
   const press = (node, b) => node.setAttribute("aria-pressed", String(b));
   const lower = (s) => s.toLowerCase().trim().replaceAll(".", "");
-  const match = (v, q) => !q || lower(v.name + " " + (v.id || v.code)).includes(lower(q));
+  const match = (v, q) => !q || lower(v.name + " " + (v.id || v.code) + " " + (v.historicalCode || "")).includes(lower(q));
   const modeName = () => (mode === "chips" ? "活筹" : "量能");
   const arrays = () => snap.market[mode];
   const sector = () => sectors.get(sid),
@@ -69,7 +70,7 @@
     sid = "",
     code = "",
     scope = "";
-  let span = 45,
+  let span = 100,
     first = 0,
     last = 0,
     cursor = 0,
@@ -96,14 +97,15 @@
     drawRequest,
     notification;
   const tabState = Object.fromEntries(
-    Object.entries({ sector: "gain", flow: "mf", b1: "ratio", width: "breadth" }).map(([key, order]) => [
+    Object.entries({ sector: "gain", flow: "mf", trend: "trendPct", b1: "ratio", width: "breadth" }).map(([key, order]) => [
       key,
       { order, asc: false, q: "", y: 0 },
     ]),
   );
   const configs = {
     sector: {
-      gain: "区间涨幅",
+      gain: "区间活跃涨幅",
+      trendPct: "白线高于黄线占比",
       level: "活跃市值",
       d1: "当日涨幅",
       d5: "5日涨幅",
@@ -113,12 +115,14 @@
       price: "等权股价涨幅",
       name: "名称",
     },
-    flow: { mf: "当日净额", mf5: "5日净额", active: "量能日增量", share: "净额占比", contrib: "贡献", name: "名称" },
-    b1: { ratio: "B1 占比", b1: "命中家数", breadth: "上涨比例", gain: "区间涨幅", name: "名称" },
-    width: { breadth: "上涨比例", top: "前三集中度", flow: "大单净额", price: "等权股价涨幅", name: "名称" },
+    flow: { mf: "当日净额", mf5: "5日净额", active: "量能日增量", inflow: "净流入家数", share: "净额占比", contrib: "贡献 · 行业净额 / 全 A 量能日增量", name: "名称" },
+    trend: { trendPct: "白线高于黄线占比", trend: "白线高于黄线家数", trendMove: "占比日变动（点）", gain: "活跃涨幅", name: "名称" },
+    b1: { ratio: "行业 B1 命中率", b1: "命中家数", b1Share: "占市场 B1 比例", gain: "活跃涨幅", name: "名称" },
+    width: { breadth: "当日上涨比例", periodUp: "区间股价上涨比例", top: "正流入前三集中度", price: "等权股价涨幅", name: "名称" },
   };
   const stockSorts = {
     ret: "区间涨幅",
+    industryRank: "行业内名次",
     excess: "行业超额",
     changePct: "当日涨幅",
     flow: "大单净额",
@@ -130,13 +134,21 @@
     name: "名称",
   };
   const conditions = {
+    "白>黄": (x) => finite(x.white) && finite(x.yellow) && x.white > x.yellow,
+    领先: (x) => finite(x.excess) && x.excess > 0,
     B1: (x) => x.signals.includes("B1"),
     B2: (x) => x.signals.includes("B2"),
     首砖: (x) => x.signals.includes("首砖"),
     单针: (x) => x.signals.includes("单针"),
-    "白>黄": (x) => finite(x.white) && finite(x.yellow) && x.white > x.yellow,
     缩量: (x) => finite(x.prevVolumeRatio) && x.prevVolumeRatio < 1,
   };
+  const drills = {
+    当日涨: x => x.changePct > 0,
+    区间涨: x => x.ret > 0,
+    净流入: x => x.flow > 0,
+  };
+  const mainFilters = Object.keys(conditions);
+  Object.assign(conditions, drills);
   let filters = [],
     stockOrder = "ret",
     stockAsc = false,
@@ -149,6 +161,7 @@
   async function readCards() {
     const ticket = ++cardQuery;
     activeCards = [];
+    if (snap?.partial) return;
     try {
       const cards = await api("/trade/active", { book, day });
       if (ticket !== cardQuery) return;
@@ -185,9 +198,9 @@
     $("dateDialog").showModal();
     set("jumpMessage", "");
     set("dateScope", feedName(feed)+" · "+calendar.days[0]+" 至 "+calendar.latest+" · "+calendar.days.length+" 个交易日");
-    set("fullDate", "个股最新 · " + (calendar.latestFull || "无"));
-    $("fullDate").disabled = !calendar.latestFull;
-    set("lastDate", calendar.latest===calendar.latestFull ? "回到首日 · "+calendar.days[0] : "行业最新 · "+calendar.latest);
+    set("fullDate", "个股最新 · " + (calendar.latestQuoted || "无"));
+    $("fullDate").disabled = !calendar.latestQuoted;
+    set("lastDate", calendar.latest===calendar.latestQuoted ? "回到首日 · "+calendar.days[0] : "行业最新 · "+calendar.latest);
   }
   function jumpDate(d) {
     if (!calendar.days.includes(d)) {
@@ -198,7 +211,7 @@
     $("dateDialog").close();
     goDay(d);
   }
-  const key = () => [book, sid, scope, tab === "b1" ? "b1" : "normal"].join("|");
+  const key = () => [book, sid, scope, cohort(tab) || "normal"].join("|");
   function notify(message, delay = 3600) {
     clearTimeout(notification);
     set("loadError", message);
@@ -207,7 +220,9 @@
   }
   async function api(route, query = {}, body) {
     const url = new URL(route.startsWith("/") ? route : "/terminal/api/" + route, location.href);
+    const release = params.get("release") || calendar?.version;
     url.search = new URLSearchParams(route.startsWith("/") ? query : { feed, ...query });
+    if (release && !body) url.searchParams.set("release", release);
     const response = await fetch(
       url,
       body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {},
@@ -225,33 +240,54 @@
       return (asc ? value : -value) || (x.code || x.id).localeCompare(y.code || y.id);
     });
   }
-  function storeRead(k) {
-    try {
-      const data = JSON.parse(localStorage.getItem("zhixing.terminal." + book + "." + k) || "[]");
-      return Array.isArray(data) ? data : [];
-    } catch {
-      return [];
-    }
+  const workspace = window.TradingWorkspace;
+  const storeRead = kind => workspace.records(book, day, kind);
+  function storeSave(kind, record, done) {
+    const notes=kind==="notes", area=notes?"message":"criteria";
+    const dialog=$(notes?"noteDialog":"presetDialog");
+    set(area,"正在保存到本机…");
+    workspace.write(book,day,kind,record,done,message=>{
+      if (dialog.open) set(area,message);
+      else notify(message,0);
+    });
   }
-  function storeSave(k, data) {
-    try {
-      localStorage.setItem("zhixing.terminal." + book + "." + k, JSON.stringify(data));
-      return true;
-    } catch {
-      notify("浏览器无法保存，内容已留在表单中。");
-      return false;
-    }
+  const scanner = window.StrengthScan;
+  const scanScope = "@interval";
+  let shortlist=null;
+  function scanContext() {
+    if(!snap) return null;
+    return {day,book,code,sid,mode,feed,start:start(),end:end(),days:snap.days,
+      version:snap.version,verified:snap.verified,partial:snap.partial,byCode,notify};
+  }
+  function scanList() {
+    return shortlist && snap && scanner.scopeKey(scanContext())===shortlist.key ? shortlist : null;
   }
   function sync() {
     const q = new URLSearchParams({ feed, day, book, mode, sector: sid, start: start(), end: end() });
     if (code) q.set("code", code);
+    if (scope===scanScope && scanList()) {
+      const pick=shortlist.evidence;
+      q.set("segBand",pick.band);
+      q.set("segFlags",pick.flags.join(","));
+      q.set("segScope",pick.cross?"all":"sector");
+      q.set("segSort",pick.sort);
+      if(pick.pivot) q.set("segPivot",pick.pivot);
+    }
+    q.set("span", span);
+    if (last !== today()) q.set("viewEnd", snap.days[last]);
+    if ($("mainLine").value === "ma") q.set("mainLine", "ma");
+    if (indicator !== "volume") q.set("indicator", indicator);
+    if (calendar.version) q.set("release", calendar.version);
     if (period) q.set("period", period);
     if (pin !== null) q.set("pin", snap.days[pin]);
     history.replaceState(null, "", "/?" + q);
-    all("a[data-view]").forEach((a) => (a.href = "/desk?" + new URLSearchParams({ day, book, feed }) + "#" + a.dataset.view));
+    all("a[data-view]").forEach((a) => (a.href = "/desk?" + q + "#" + a.dataset.view));
   }
   const context = () => ({ day, book, snapshot: snap, sectorId: sid, code, start: start(), end: end(), interval });
-  window.terminalSearch = { current: (d) => (!busy && day === d ? snap : null) };
+  window.terminalSearch = {
+    current: (d) => (!busy && day === d ? snap : null),
+    refreshCards: () => { if (!busy && snap) readCards(); },
+  };
   function resetGrid() {
     charts.clearGrid($("gridHost"));
     $("gridHost").hidden = true;
@@ -263,7 +299,7 @@
   }
   // Publish the chart snapshot and price benchmark together. A superseded
   // response must not repaint a newer day, even on rapid calendar navigation.
-  async function goDay(next, target = {}) {
+  async function goDay(next, target = {}, restoringNote = false) {
     if (!calendar.days.includes(next)) {
       notify("该日没有交易归档");
       return;
@@ -277,7 +313,7 @@
     notify("读取 " + next + " 收盘归档…", 0);
     const oldPin = snap?.days[pin],
       previous = day;
-    let data, stats, a, b;
+    let data, stats, local, a, b;
     try {
       const days = calendar.days,
         idx = days.indexOf(next);
@@ -288,12 +324,16 @@
         b = next;
         period = 5;
       }
-      [data, stats] = await Promise.all([
+      [data, stats, local] = await Promise.all([
         api("snapshot", { day: next, length: 250 }),
         api("interval", { day: next, start: a, end: b }),
+        workspace.load(book,next),
       ]);
+      while (token===epoch && local.book!==book) local=await workspace.load(book,next);
       if (token !== epoch) return;
       if (data.version !== stats.version) throw Error("归档已更新，请重载本日。");
+      if (restoringNote && !target.code && !data.sectors.some(s=>s.id===target.sectorId))
+        throw Error("该行业在观察日没有可核对的归档，已保留原文。");
     } catch (err) {
       if (token === epoch) {
         busy = false;
@@ -303,16 +343,31 @@
       }
       return;
     }
+    if (restoringNote) {
+      // Old notes may only have a code and two dates. Never replace working
+      // chart state with missing values, or change it on a failed request.
+      mode = target.mode === "chips" ? "chips" : "volume";
+      period = 0;
+      filters = [];
+      scope = "";
+      autoB1 = false;
+      tab = "sector";
+      ordinary = null;
+      tabState.sector.q = "";
+      $("search").value = $("stockSearch").value = "";
+      if (!target.viewEnd && Number.isInteger(target.last)) target.viewEnd = data.days[target.last];
+    }
     snap = data;
     document.body.classList.toggle("partial", snap.partial);
     interval = stats;
     day = next;
+    workspace.install(local);
     busy = false;
     $("desk").inert = false;
-    notify("");
+    notify(local.warning || "",0);
     from = snap.days.indexOf(a);
     to = snap.days.indexOf(b);
-    if ([20, 45, 120, 250].includes(+target.span)) span = +target.span;
+    if (Number.isInteger(+target.span) && +target.span >= 10 && +target.span <= 250) span = +target.span;
     last = snap.days.includes(target.viewEnd) ? snap.days.indexOf(target.viewEnd) : today();
     first = Math.max(0, last - span + 1);
     cursor = snap.days.includes(target.cursor) ? clip(snap.days.indexOf(target.cursor), first, last) : last;
@@ -321,6 +376,8 @@
     bars = new Map();
     queries = new Map();
     chartError = "";
+    if (["ma","zx"].includes(target.mainLine)) $("mainLine").value = target.mainLine;
+    if (all("[data-indicator]").some(b => b.dataset.indicator === target.indicator)) indicator = target.indicator;
     sectors = new Map(snap.sectors.map((x) => [x.id, x]));
     byCode = new Map();
     for (const s of snap.sectors)
@@ -334,7 +391,7 @@
     const choices = snap.days.map((d) => option(d, d)).join("");
     html("start", choices);
     html("end", choices);
-    $("day").title = "个股最近归档 " + (calendar.latestFull || "无") + " · 行业 " + calendar.latest;
+    $("day").title = "个股最近归档 " + (calendar.latestQuoted || "无") + " · 行业 " + calendar.latest;
     const qc = snap.quoteCoverage;
     const funds = snap.flowSummary;
     const qText = qc ? ("在籍 " + qc.expected + " · 有报价 " + qc.quoted + " · 停牌 " + qc.suspended +
@@ -348,11 +405,14 @@
       $("quality").title = qText;
       set("quality", qc.status !== "verified" ? "待核 "+qc.missing+" 只" : "报价 "+qc.quoted);
     }
-    set("sourceInfo", day + " · " + snap.source + "。" + qText + snap.flowSource + "。" + (interval.basis || ""));
+    set("sourceInfo", day + (snap.verified ? " · 已核验 · " : " · 历史回放，未完整核验 · ") + snap.source + "。" + qText + snap.flowSource + "。" + (interval.basis || ""));
     calcSectors();
     if (code) previousStock = code;
-    const wanted = target.code || code || previousStock;
-    if (data.partial && tab === "b1") {
+    const linked = target.code && [...byCode.values()].find(x=>x.historicalCode===target.code);
+    if (linked) target = {...target, code: linked.code};
+    const sectorOnly = target.sectorId && !target.code;
+    const wanted = target.code || (sectorOnly ? "" : code || previousStock);
+    if (data.partial && cohort(tab)) {
       tab = "sector";
       filters = [];
       autoB1 = false;
@@ -366,11 +426,16 @@
       sectorRows.find((s) => s.stocks.length)?.id ||
       sectorRows[0]?.id ||
       snap.sectors[0].id;
-    if (!scope && tab === "b1" && !filters.length) {
-      filters = ["B1"];
+    if (!scope && cohort(tab) && !filters.length) {
+      filters = [cohort(tab)];
       autoB1 = true;
     }
     recomputeMembers(wanted);
+    if (sectorOnly) {
+      selection = "sector";
+      if (!sectors.has(target.sectorId)) notify("找不到指定行业，已打开当日行业榜。",0);
+      else if (restoringNote) code = "";
+    }
     if (target.code && !byCode.has(target.code)) {
       code = "";
       notify("当日没有该股可核对的报价。");
@@ -378,8 +443,9 @@
     renderDesk(true);
     pool.refresh();
     if (target.code && code === target.code) focusList("members");
-    if (target.code && code === target.code && innerWidth >= 1000)
+    if ((sectorOnly || target.code && code === target.code) && innerWidth >= 1000)
       $("sectorList").querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+    return true;
   }
   async function setRange(i, j, quick = 0) {
     if (i < 0 || j > today() || i > j) {
@@ -431,20 +497,35 @@
         d20: delta(k, today() - 20, today()),
         n: n.ready ? n.dir : null,
         shape: n,
-        mf: f?.mf,
-        mf5: f?.mf_5d,
+        mf: s.flowIncomplete ? null : f?.mf,
+        mf5: s.flowIncomplete ? null : f?.mf_5d,
         active: f?.active,
-        share: f?.mf_share,
-        contrib: f?.contrib,
+        share: s.flowIncomplete ? null : f?.mf_share,
+        contrib: s.flowIncomplete ? null : f?.contrib,
         ratio: percent(s.b1, s.b1Valid),
+        b1Share: percent(s.b1, snap.market.b1Total),
+        trendPct: percent(s.trend, s.trendValid),
+        trendMove: diff(percent(s.trend, s.trendValid), percent(s.recent?.at(-2)?.trend, s.recent?.at(-2)?.trendValid)),
+        periodUp: percent(interval.advancing?.[s.id], interval.coverage[s.id]?.valid),
         breadth: percent(s.up, s.valid),
-        top: s.top3InflowShare,
+        top: s.flowIncomplete ? null : s.top3InflowShare,
       });
     }
     for (const s of snap.sectors)
-      for (const x of s.stocks) {
-        x.ret = interval.stocks[x.code];
-        x.excess = diff(x.ret, s.price);
+      {
+        const counts = new Map();
+        for (const x of s.stocks) {
+          x.ret = interval.stocks[x.code];
+          x.excess = diff(x.ret, s.price);
+          if (finite(x.ret)) counts.set(x.ret, (counts.get(x.ret) || 0) + 1);
+        }
+        const ranks = new Map();
+        let rank = 1;
+        for (const r of [...counts.keys()].sort((a,b) => b-a)) {
+          ranks.set(r, rank);
+          rank += counts.get(r);
+        }
+        for (const x of s.stocks) x.industryRank = s.id !== "UNCLASSIFIED" ? ranks.get(x.ret) : null;
       }
     orderIndustries();
   }
@@ -457,6 +538,11 @@
     );
   }
   function universe() {
+    if(scope===scanScope) {
+      const list=scanList();
+      if(list) return list.codes.map(k=>byCode.get(k)).filter(Boolean);
+      scope="";
+    }
     if (!scope) return sector().stocks;
     if (scope === "@cards:holding" || scope === "@cards:planned" || scope === "@cards:watching") {
       return [...new Set(activeCards.filter((c) => c.status === scope.slice(7)).map((c) => c.code))]
@@ -483,12 +569,14 @@
     code = next?.code || "";
     if (next && scope) sid = next.sectorId;
   }
+  const cohort = (id) => id === "b1" ? "B1" : id === "trend" ? "白>黄" : null;
   function toggleB1() {
-    if (tab === "b1" && !filters.includes("B1")) {
-      filters.push("B1");
+    const required = cohort(tab);
+    if (required && !filters.includes(required)) {
+      filters.push(required);
       autoB1 = true;
-    } else if (tab !== "b1" && autoB1) {
-      filters = filters.filter((k) => k !== "B1");
+    } else if (!required && autoB1) {
+      filters = filters.filter(k => !["白>黄","B1"].includes(k));
       autoB1 = false;
     }
   }
@@ -508,6 +596,18 @@
   }
   const ratio = (n, d) => (d > 0 ? n + "/" + d : "—");
   const label = (s, mark = "") => `<span class="${s.name.length > 5 ? "wide" : ""}">${e(s.name)}${mark}</span>`;
+  function strip(s, kind) {
+    const flow = kind === "flow";
+    const data = s.recent || [];
+    const readings = data.map(d => flow ? d.flow : percent(d[kind], kind === "trend" ? d.trendValid : d.valid));
+    const limit = Math.max(.01, ...readings.filter(finite).map(Math.abs));
+    const title = data.map((d,i) => d.day + "　" + (flow ?
+      sign(d.flow) + " 亿，覆盖 " + ratio(d.flowCount, d.quoted) :
+      ratio(d[kind], kind === "trend" ? d.trendValid : d.valid) + " 家　" + fmt(readings[i],1) + "%")).join("\n");
+    return '<span class="day-strip" title="' + e(title || "无逐日记录") + '">' +
+      readings.map(v => '<i class="' + (finite(v) ? (flow ? tone(v) : "series") : "gap") +
+      '" style="height:' + (finite(v) ? Math.max(2, Math.round(14 * Math.abs(v)/limit)) : 1) + 'px"></i>').join("") + '</span>';
+  }
   function industryTable() {
     const { order, asc, q } = tabState[tab];
     all("[data-tab][role=tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
@@ -516,59 +616,55 @@
     $("search").value = q;
     set("reverse", asc ? "↑" : "↓");
     const local = !snap.versions.flow;
-    const fourth = order === "contrib" ? "contrib" : order === "share" ? "share" : local ? "flows" : "share";
-    const extra = ["price", "excess", "level"].includes(order) ? order : "gain";
+    const extra = {level:"活跃亿",d5:"5日%",d20:"20日%",excess:"超额点",n:"结构"};
+    const lastFlow = ["contrib","share"].includes(order) ? order : local ? "inflow" : "share";
     const cols = {
       sector: [
-        ["当日%", "d1"],
-        extra === "gain" && to === today() && to - from === 5 ? ["活跃亿", "level"] : ["5日%", "d5"],
-        extra === "gain" && to === today() && to - from === 20 ? ["活跃亿", "level"] : ["20日%", "d20"],
-        [extra === "price" ? "股价%" : extra === "excess" ? "超额" : extra === "level" ? "活跃亿" : "区间%", extra],
-        ["结构", "n"],
+        extra[order] ? [extra[order], order] : ["当日%", "d1"],
+        ["活跃%", "gain"], ["股价%", "price"], ["白>黄%", "trendPct"],
       ],
       flow: [
-        ["净额亿", "mf"],
-        ["5日亿", "mf5"],
-        ["量增亿", "active"],
-        [fourth === "flows" ? "覆盖" : fourth === "share" ? "占比%" : "贡献%", fourth],
+        ["净额亿", "mf"], ["5日亿", "mf5"], ["量增亿", "active"],
+        [lastFlow === "inflow" ? "流入家" : lastFlow === "share" ? "占比%" : "贡献%", lastFlow],
+        ...(local ? [["近五日", "strip"]] : []),
       ],
-      b1: [
-        ["B1/有效", "b1"],
-        ["占比%", "ratio"],
-        ["涨/有效", "breadth"],
-        ["区间%", "gain"],
-      ],
-      width: [
-        ["涨/有效", "breadth"],
-        ["前三%", "top"],
-        ["净额亿", "flow"],
-        ["股价%", "price"],
-      ],
+      trend: [["白>黄", "trend"], ["占比%", "trendPct"], ["日变点", "trendMove"], ["近五日", "strip"]],
+      b1: [["B1/有效", "b1"], ["行业%", "ratio"], ["占全市%", "b1Share"], ["活跃%", "gain"]],
+      width: [["当日涨", "breadth"], ["区间涨", "periodUp"], ["前三%", "top"], ["近五日", "strip"]],
     }[tab];
     let source = `<div class="listhead"><span>#</span>${header("行业", "name", "sector")}${cols
-      .map(([l, k]) => (k === "flows" ? "<span>覆盖</span>" : header(l, k, "sector", configs[tab][k])))
+      .map(([l, k]) => (k === "strip" ? "<span title=从左到右，按交易日排列，悬停看明细>近五日</span>" : header(l, k, "sector", configs[tab][k])))
       .join("")}</div>`;
     for (const [i, s] of sectorRows.entries()) {
       source += `<button tabindex="-1" class="listrow" data-sector="${e(s.id)}" aria-selected="${s.id === sid}" title="${e(
         s.name + " · " + s.id + " · " + s.shape.detail,
-      )}"><span>${i + 1}</span>${label(s)}`;
+      )}"><span>${finite(s[order]) || order === "name" ? i + 1 : "—"}</span>${label(s)}`;
       for (const [, k] of cols) {
-        if (k === "breadth" || k === "b1" || k === "flows") {
-          const value =
-            k === "breadth" ? ratio(s.up, s.valid) : k === "b1" ? ratio(s.b1, s.b1Valid) : ratio(s.flowCount, s.members);
-          source += `<span class="${k === "b1" && s.b1 ? "hot" : ""}">${value}</span>`;
+        if (k === "strip") {
+          source += strip(s, {trend:"trend", width:"up", flow:"flow"}[tab]);
+        } else if (["breadth","periodUp","b1","trend","inflow"].includes(k)) {
+          const [v, total, drill] = {
+            breadth: [s.up, s.valid, "当日涨"],
+            periodUp: [interval.advancing?.[s.id], interval.coverage[s.id]?.valid, "区间涨"],
+            b1: [s.b1, s.b1Valid, "B1"],
+            trend: [s.trend, s.trendValid, "白>黄"],
+            inflow: [s.inflow, s.flowCount, "净流入"],
+          }[k];
+          const drillAttr = total && finite(v) ? ' data-drill="' + drill + '" title="仅列出' + drill + '的公司，' + ratio(v,total) + ' 家"' : "";
+          source += '<span' + drillAttr + ' class="' + (k === "b1" && v ? "hot" : "") + '">' + ratio(v,total) + '</span>';
         } else if (k === "n") source += color(s.n, e(s.shape.label));
         else
           source += cell(
             s[k],
-            ["ratio", "top"].includes(k) ? 1 : k === "level" ? 0 : 2,
+            ["ratio", "top", "trendPct", "b1Share"].includes(k) ? 1 : k === "level" ? 0 : 2,
             "",
-            !["ratio", "top", "level"].includes(k),
+            !["ratio", "top", "level", "trendPct", "b1Share"].includes(k),
           );
       }
       source += "</button>";
     }
     $("sectorList").dataset.tab = tab;
+    $("sectorList").classList.toggle("with-strip", tab==="flow" && local);
     html("sectorList", source + (sectorRows.length ? "" : empty("未找到行业，按 Esc 清空搜索。")));
     const unassigned = sectors.has("UNCLASSIFIED");
     const count = sectorRows.filter(s => s.id !== "UNCLASSIFIED").length;
@@ -579,12 +675,14 @@
   function sectorFoot() {
     const s = sector(),
       i = sectorRows.indexOf(s);
-    const prefix = i < 0 ? '已选在筛选外 <button data-clear="sector">显示</button>' : `${e(s.name)} #${i + 1}`;
+    const prefix = i < 0 ? '已选在筛选外 <button data-clear="sector">显示</button>' : `${e(s.name)} ${tab==="flow" && s.flowIncomplete ? "待核" : "#"+(i+1)}`;
     const detail =
       tab === "flow"
         ? "净额 " + sign(s.mf) + " 亿 · 5日 " + sign(s.mf5) + " 亿"
         : tab === "b1"
-          ? "B1 " + ratio(s.b1, s.b1Valid) + " · 涨 " + ratio(s.up, s.valid)
+          ? "行业 B1 " + ratio(s.b1, s.b1Valid) + " · 全市 B1 " + ratio(s.b1, snap.market.b1Total)
+          : tab === "trend" ? "白>黄 " + ratio(s.trend, s.trendValid) + " · 前日 " + ratio(s.recent?.at(-2)?.trend, s.recent?.at(-2)?.trendValid)
+          : tab === "width" ? "当日涨 " + ratio(s.up,s.valid) + " · 正流入前三 " + fmt(s.top,1) + "%"
           : `区间${modeName()} ${color(s.gain)}　超全 A ${color(s.excess, sign(s.excess) + " 点")}`;
     html("listFoot", prefix + "　" + detail);
     $("flowRead").hidden = tab !== "flow";
@@ -595,8 +693,10 @@
         : `本机大单及特大单 · 日覆盖 ${ratio(s.flowCount, s.members)} · 5日 ${ratio(s.flow5Count, s.members)}`,
     );
     if (!snap.flow.length) set("flowRead", "本日无资金归档");
-    if (snap.flowSummary?.offsetting)
-      set("flowRead", `正负抵消 · 全 A 净额 ${sign(snap.flowSummary.all_mf)} 亿 · 占比易失真　${s.l1 || ""}`);
+    if (snap.flowSummary?.offsetting && !s.flowIncomplete)
+      set("flowRead", snap.versions.flow ? "v6 原榜 · 正负抵消，净额占比易失真" :
+        `日 ${ratio(s.flowCount,s.members)} · 5日 ${ratio(s.flow5Count,s.members)} · 正负抵消，占比易失真`);
+    if (s.flowIncomplete) set("flowRead", (s.flowCount ? "资金缺报" : "无资金记录") + " · 覆盖 " + ratio(s.flowCount,s.stocks.length) + " 只 · 缺失不补零");
     if (snap.flowSummary)
       $("flowRead").title =
         snap.flowSource +
@@ -615,6 +715,7 @@
     html(
       "scope",
       option("", "行业成分") +
+      (scanList()?option(scanScope,"区间候选"):"") +
         pool
           .groups()
           .map((g) => option("group:" + g.id, "组合 · " + g.name))
@@ -634,14 +735,14 @@
     set("stockReverse", stockAsc ? "↑" : "↓");
     const controls = [
       ["全部", base.length],
-      ...Object.entries(conditions).map(([k, check]) => [k, base.filter(check).length]),
+      ...mainFilters.map(k => [k, base.filter(conditions[k]).length]),
     ];
     html(
       "signalFilters",
       controls
         .map(
           ([key, count]) =>
-            `<button title="${e(key === "缩量" ? "成交量低于前一交易日" : key + " · 多选取交集")}" data-filter="${e(
+            `<button title="${e(key === "缩量" ? "成交量低于前一交易日" : key === "领先" ? "区间股价涨幅超过行业等权均值" : key === "单针" ? "选股用长端≥70，副图从60开始标记" : key + " · 单项数量，多选取交集")}" data-filter="${e(
               key,
             )}" aria-pressed="${key === "全部" ? !filters.length : filters.includes(key)}">${e(
               key,
@@ -657,6 +758,17 @@
         ? `跨行业 · 超额按每只股票所属行业计算`
         : `涨 ${ratio(s.up, s.valid)}　B1 ${ratio(s.b1, s.b1Valid)}　等权股价 ${color(s.price)}（${peers}）`,
     );
+    if(scope===scanScope && scanList()) {
+      const proof=shortlist.evidence;
+      set("breadth", (proof.cross?"跨行业":"同行成分")+" · "+(proof.pivot?"分界 "+proof.pivot+" · ":"")+"原行业名次 · 点区间挖掘调整");
+    }
+    const drill = filters.find(k => k in drills);
+    if (drill === "区间涨" && !scope) {
+      const total = interval.advancing?.[s.id];
+      const present = base.filter(drills.区间涨).length;
+      if (total > present) set("breadth", `区间涨 ${total} · 报价 ${present} · ${total-present} 只复盘日无报价`);
+    }
+    if (drill) $("breadth").insertAdjacentHTML("afterbegin", '<button data-filter="' + drill + '">' + drill + ' ×</button> ');
     const cols = [
       ["名称", "name"],
       ["收盘", "close"],
@@ -665,7 +777,8 @@
       ["超额", "excess"],
       [{ j: "J", flow: "净亿", flow5: "5日亿", volumeRatio: "峰比" }[extra], extra],
     ];
-    const head = `<div class="memberhead"><span>#</span>${cols
+    const originalRank = (!!filters.length || !!$("stockSearch").value || !!scope) && sid !== "UNCLASSIFIED";
+    const head = `<div class="memberhead"><span title="筛选后显示所属行业内的原区间涨幅名次">${originalRank ? "名" : "#"}</span>${cols
       .map(([l, k]) => header(l, k, "stock", stockSorts[k] + (k === "excess" ? "（百分点）" : "")))
       .join("")}</div>`;
     const rows = stockRows.map((x, i) => {
@@ -680,7 +793,7 @@
       ].join(" · ");
       return `<button tabindex="-1" class="member" data-stock="${e(x.code)}" aria-selected="${x.code === code}" title="${e(
         hint,
-      )}"><span>${i + 1}</span>${label(x, badge ? '<small class="mark">' + badge + "</small>" : "")}${cell(
+      )}"><span title="行业区间排名 ${x.industryRank || "—"} · 列表位置 ${i+1}">${originalRank ? x.industryRank || "—" : i+1}</span>${label(x, badge ? '<small class="mark">' + badge + "</small>" : "")}${cell(
         x.close,
         2,
         "",
@@ -726,7 +839,7 @@
   }
   function companyFlows(s) {
     const box = $("companyFlows");
-    const key = [s.id, day, book].join("|");
+    const key = [s.id, day, book, start(), end()].join("|");
     if (box.dataset.key === key) {
       sizeFunds();
       return;
@@ -775,7 +888,7 @@
       html(
         "memberFoot",
         "行业归档 · 个股缺失 " +
-          (calendar.latestFull ? "<button data-backday>回到 " + calendar.latestFull + "</button>" : ""),
+          (calendar.latestQuoted ? "<button data-backday>回到 " + calendar.latestQuoted + "</button>" : ""),
       );
       return;
     }
@@ -806,7 +919,7 @@
   function quote() {
     const x = stock();
     set("quoteName", x?.name || "未选个股");
-    set("quoteCode", code);
+    set("quoteCode", x?.historicalCode || code);
     set("quoteLast", fmt(x?.close));
     html("quoteChange", x ? color(x.changePct) : "");
     set(
@@ -851,6 +964,26 @@
     list.querySelector("[aria-selected=true]")?.setAttribute("aria-selected", "false");
     list.querySelector("[" + attr + '="' + CSS.escape(value) + '"]')?.setAttribute("aria-selected", "true");
   }
+  let showNet = false;
+  async function requestNet() {
+    const s = sector();
+    const available = s.id !== "UNCLASSIFIED" && (snap.version || snap.versions.flow);
+    $("sectorFlows").disabled = !available;
+    press($("sectorFlows"), !!available && showNet);
+    if (!available || !showNet || s.daily || s.loading || s.netError) return;
+    s.loading = true;
+    try {
+      const data = await api("flows", { day, sector: s.id, length: 250, version: snap.version || "" });
+      if (s === sectors.get(s.id) && data.version === snap.version && data.days.join() === snap.days.join())
+        s.daily = data;
+    } catch (err) {
+      s.netError = true;
+      if (s === sector()) notify(err.message);
+    } finally {
+      s.loading = false;
+      if (s === sector()) paint();
+    }
+  }
   function renderActive() {
     const s = sector(),
       market = snap.market;
@@ -860,16 +993,16 @@
       r = market.regime[mode];
     html(
       "marketTape",
-      `<span>全 A · ${modeName()}<b>${fmt(v)} 亿</b></span>${color(diff)}<span>收盘 <b class="${
+      `<span>全 A · ${modeName()}<b>${fmt(v)} 亿</b></span>${color(diff)}<span title="收盘阶段开始日 ${e(market.since[mode] || '待核')}">收<b class="${
         r === "多" ? "up" : "down"
-      }">${r || "—"}</b>　${market.since[mode] || ""}</span>`,
+      }">${r || "—"}</b></span>`,
     );
     set("sectorName", s.name);
     set("stockName", stock()?.name || "无匹配");
-    set("stockCode", code);
+    set("stockCode", stock()?.historicalCode || code);
     $("start").value = start();
     $("end").value = end();
-    if ($("peer").dataset.sector !== sid) {
+    if ($("peer").dataset.sector !== sid + day) {
       html(
         "peer",
         snap.sectors
@@ -877,12 +1010,13 @@
           .map((v) => option(v.id, v.name))
           .join(""),
       );
-      $("peer").dataset.sector = sid;
+      $("peer").dataset.sector = sid + day;
     }
     $("peer").value = peer;
     $("peer").hidden = !compare;
     all("[data-mode]").forEach((b) => press(b, b.dataset.mode === mode));
     all("[data-period]").forEach((b) => press(b, +b.dataset.period === period));
+    requestNet();
     press($("compare"), compare);
     press($("structure"), structure);
     press($("signals"), signals);
@@ -950,13 +1084,7 @@
     const r = delta(k, i - 1, i);
     const base = `${date}　开 ${fmt(o)}　高 ${fmt(h)}　低 ${fmt(l)}　收 ${color(r, fmt(c))}　${color(r)}`;
     if (kind !== "stock") return base + "　白 " + fmt(lines?.[i]) + " 亿";
-    const studies =
-      indicator === "volume"
-        ? `量 ${fmt(v, 0)} 手`
-        : indicator === "kdj"
-          ? ["k", "d", "j"].map((key) => key.toUpperCase() + " " + fmt(info[key]?.[i], 1)).join(" ")
-          : ["dif", "dea", "hist"].map((key) => key.toUpperCase() + " " + fmt(info[key]?.[i], 2)).join(" ");
-    return base + "　" + studies + "　白 " + fmt(w) + " 黄 " + fmt(y);
+    return base + "　" + charts.reading(info, i, indicator, $("mainLine").value);
   }
   function paint() {
     cancelAnimationFrame(drawRequest);
@@ -970,7 +1098,9 @@
       const shared = { days: snap.days, first, last, cursor, pin, from, to, asOf: cursor, showStructure: structure };
       const r = regimes[cursor],
         phase = r === "多" ? "up" : r === "空" ? "down" : "";
-      html("regime", `${cursor === today() ? "收盘" : "十字线"} <b class="${phase}">${r || "未定"}</b>`);
+      html("regime", cursor === today() && innerWidth >= 1250 && market.since[mode]
+        ? "自 " + e(market.since[mode])
+        : `${cursor === today() ? "收盘" : "十字线"} <b class="${phase}">${r || "未定"}</b>`);
       html("marketGain", "区间 " + color(delta(arrays(), from, to)));
       const swing = charts.structure(s[mode], cursor);
       const peerGain = compare && ref ? "　" + e(ref.name) + " " + color(ref.gain) : "";
@@ -979,7 +1109,10 @@
       const sectorLine = s[mode + "White"],
         marketLine = market[mode + "White"];
       html("marketRead", chartRead(arrays(), "market", marketLine));
-      html("sectorRead", chartRead(s[mode], "sector", sectorLine));
+      const f = s.daily?.flow?.[cursor], count = s.daily?.counts?.[cursor];
+      const netLabel = !showNet ? "" : s.netError ? "　净额读取失败" : !s.daily ? "　读取净额…" :
+        "　净 " + color(f, sign(f)) + " 亿" + (count?.[1] ? " " + ratio(...count) : "");
+      html("sectorRead", chartRead(s[mode], "sector", sectorLine) + netLabel);
       html("stockRead", chartRead(x?.bars, "stock", null, x));
       $("stockCanvas").hidden = !x;
       $("stockEmpty").classList.toggle("on", !x);
@@ -988,6 +1121,7 @@
       charts.draw($("sectorCanvas"), {
         ...shared,
         kind: "sector",
+        flow: showNet ? s.daily?.flow : undefined,
         bars: s[mode],
         white: sectorLine,
         peer: compare ? ref?.[mode] : null,
@@ -999,6 +1133,7 @@
           ...shared,
           kind: "stock",
           stock: x,
+          mainLine: $("mainLine").value,
           indicator,
           showSignals: signals,
           events: pool.events({ code, sectorId: sid }),
@@ -1025,7 +1160,7 @@
       set("pin", pin === null ? "钉住 P" : "取消 " + snap.days[pin].slice(5));
       press($("pin"), pin !== null);
       $("fromRef").disabled = pin === null;
-      all("[data-span]").forEach((b) => press(b, +b.dataset.span === span));
+      charts.timeline($("timeline"), snap.days, first, last, setViewport);
     });
   }
   function setViewport(size, stop) {
@@ -1033,6 +1168,7 @@
     last = clip(stop, Math.min(size - 1, today()), today());
     first = Math.max(0, last - size + 1);
     cursor = clip(cursor, first, last);
+    sync();
     paint();
   }
   function pinCursor() {
@@ -1052,6 +1188,7 @@
     }
     charts.grid($("gridHost"), {
       kind,
+      mainLine: $("mainLine").value,
       days: snap.days,
       items,
       first,
@@ -1088,11 +1225,12 @@
   function chooseSector(id, focus = true) {
     if (!sectors.has(id)) return;
     selection = "sector";
-    if (!scope && tab !== "b1") histories.set(key(), { code, q: $("stockSearch").value, scroll: $("members").scrollTop });
+    if (!scope && !cohort(tab)) histories.set(key(), { code, q: $("stockSearch").value, scroll: $("members").scrollTop });
     sid = id;
     scope = "";
     const memory = histories.get(key());
     $("stockSearch").value = memory?.q || "";
+    filters = filters.filter(k => !Object.hasOwn(drills,k));
     toggleB1();
     recomputeMembers(memory?.code);
     memberTable();
@@ -1116,7 +1254,7 @@
       return;
     }
     resetGrid();
-    if (value && tab === "b1" && !byCode.get(value).signals.includes("B1")) setTab("sector");
+    if (value && cohort(tab) && !conditions[cohort(tab)](byCode.get(value))) setTab("sector");
     if (value) {
       scope = group ? "group:" + group : "";
       filters = [];
@@ -1158,11 +1296,12 @@
   // code lookup or a different set of filters was active in the other lists.
   function setTab(next) {
     if (next === tab) return;
+    if (snap.partial && cohort(next)) { notify("当天没有个股归档，无法统计分布"); return; }
     resetGrid();
     tabState[tab].y = $("sectorList").scrollTop;
     let saved = null;
-    if (next === "b1") {
-      ordinary = {
+    if (cohort(next)) {
+      if (!cohort(tab) || !ordinary) ordinary = {
         code,
         sid,
         scope,
@@ -1172,11 +1311,11 @@
         asc: stockAsc,
         y: $("members").scrollTop,
       };
-      filters = ["B1"];
+      filters = [cohort(next)];
       autoB1 = true;
       scope = "";
       $("stockSearch").value = "";
-    } else if (tab === "b1" && ordinary) {
+    } else if (cohort(tab) && ordinary) {
       saved = ordinary;
       ordinary = null;
       autoB1 = false;
@@ -1219,14 +1358,70 @@
     if (asStock) chooseStock(row.code);
     else chooseSector(row.id);
   }
+  // A manually selected common pivot keeps the comparison causal. No inferred
+  // low or retrospective turning point is used to rank an earlier session.
+  let splitSeq = 0;
+  async function showSplit() {
+    const seq = ++splitSeq, at = snap.days.indexOf($("pivot").value);
+    const selected = sector(), second = compare ? sectors.get(peer) : null;
+    $("pinPivot").disabled = at <= from || at >= to;
+    if ($("pinPivot").disabled) {
+      set("splitRows", "选择中间一个交易日作为分界，也可以先把十字线放到该日。");
+      return;
+    }
+    const spans = [[from,at], [at,to], [from,to]];
+    const row = (label, values, counts = []) =>
+      "<tr><th>" + e(label) + "</th>" + values.map((v,i) =>
+        "<td>" + color(v) + (counts[i] ? " <small>(" + counts[i] + ")</small>" : "") + "</td>").join("") + "</tr>";
+    const movement = bars => spans.map(([a,b]) => delta(bars,a,b));
+    const market = movement(arrays());
+    const sectorsToShow = [selected,second].filter(Boolean);
+    const heading = label => "<tr><th>" + label + "</th><th>前段</th><th>后段</th><th>全段</th></tr>";
+    let rows = heading(modeName() + "活跃市值") + row("全 A",market);
+    for (const item of sectorsToShow) rows += row(item.name,movement(item[mode]));
+    html("splitRows", "<table>" + rows + "</table>");
+    if (!snap.version) return;
+    try {
+      const stats = await Promise.all(spans.slice(0,2).map(([a,b]) => api("interval",
+        {day, start:snap.days[a], end:snap.days[b], version:snap.version})));
+      if (seq !== splitSeq || !$("splitDialog").open) return;
+      stats.push(interval);
+      rows += heading("股价");
+      for (const item of sectorsToShow) rows += row(item.name + " · 等权",
+        stats.map(v => v.sectors[item.id]), stats.map(v => v.coverage[item.id]?.valid));
+      if (code) rows += row(stock().name, stats.map(v => v.stocks[code]));
+      html("splitRows", "<table>" + rows + "</table>");
+    } catch (err) {
+      if (seq === splitSeq) set("splitRows", err.message);
+    }
+  }
+  function openSplit() {
+    if (to - from < 2) return notify("统计区间至少需要三个交易日，才能选择分界日。");
+    const candidate = cursor > from && cursor < to ? cursor : pin;
+    set("splitBasis", feedName(feed) + " · " + day);
+    set("splitStart", start());
+    set("splitEnd", end());
+    html("pivot", option("", "选择分界日") + snap.days.slice(from+1,to).map(d=>option(d,d)).join(""));
+    if (candidate > from && candidate < to) $("pivot").value = snap.days[candidate];
+    $("splitDialog").showModal();
+    showSplit();
+  }
   function wireDesk() {
+    $("splitView").onclick = openSplit;
+    $("pivot").onchange = showSplit;
+    $("pinPivot").onclick = () => {
+      pin = cursor = snap.days.indexOf($("pivot").value);
+      $("splitDialog").close();
+      setViewport(span, cursor < first || cursor > last ? Math.min(today(), cursor + Math.floor(span/2)) : last);
+      focusList(selection === "sector" ? "sectorList" : "members");
+    };
     $("dateJump").onclick = jumpDialog;
     $("dateForm").onsubmit = (ev) => {
       ev.preventDefault();
       jumpDate($("jump").value);
     };
-    $("fullDate").onclick = () => jumpDate(calendar.latestFull);
-    $("lastDate").onclick = () => jumpDate(calendar.latest===calendar.latestFull ? calendar.days[0] : calendar.latest);
+    $("fullDate").onclick = () => jumpDate(calendar.latestQuoted);
+    $("lastDate").onclick = () => jumpDate(calendar.latest===calendar.latestQuoted ? calendar.days[0] : calendar.latest);
     $("quality").onclick = jumpDialog;
     $("feed").value = feed;
     $("feed").onchange = async () => {
@@ -1244,9 +1439,11 @@
     $("day").onchange = () => goDay($("day").value);
     $("prev").onclick = () => goDay(calendar.days[calendar.days.indexOf($("day").value) - 1]);
     $("next").onclick = () => goDay(calendar.days[calendar.days.indexOf($("day").value) + 1]);
-    $("book").onchange = () => {
+    let bookSeq=0;
+    $("book").onchange = async () => {
       resetGrid();
       book = $("book").value;
+      const seq=++bookSeq;
       ordinary = null;
       readCards();
       scope = "";
@@ -1256,6 +1453,13 @@
       toggleB1();
       filterMembers();
       pool.refresh();
+      if (!day || busy) return;
+      const local=await workspace.load(book,day);
+      if (seq!==bookSeq || local.day!==day || busy) return;
+      workspace.install(local);
+      filterMembers();
+      pool.refresh();
+      if (local.warning) notify(local.warning,0);
     };
     $("sectorGrid").onclick = () => openGrid("sector");
     $("stockGrid").onclick = () => openGrid("stock");
@@ -1296,7 +1500,77 @@
         }
       };
     }
-    document.addEventListener("terminal:locate", (ev) => locate(ev.detail));
+    // Global lookup can leave the current filtered universe. Preserve the original
+    // reading and scroll positions until an explicit return, day or book change.
+    let returnToList;
+    const discardReturn = () => {
+      returnToList = null;
+      $("backList").hidden = true;
+    };
+    scanner.init({
+      api, current:scanContext,
+      apply(list,wanted) {
+        if(!snap || busy || list.key!==scanner.scopeKey(scanContext()) || !byCode.has(wanted))return;
+        discardReturn();resetGrid();
+        if(tab!=="sector")setTab("sector");
+        shortlist=list;scope=scanScope;
+        filters=[];autoB1=false;ordinary=null;selection="stock";
+        tabState.sector.q="";$("search").value=$("stockSearch").value="";
+        stockOrder=({stock:"ret",rank:"industryRank",flow:"flow",excess:"excess"})[list.sort]||"excess";
+        stockAsc=stockOrder==="industryRank";
+        orderIndustries();recomputeMembers(wanted);
+        renderDesk(true);
+        $("sectorList").querySelector("[aria-selected=true]")?.scrollIntoView({block:"nearest"});
+        focusList("members");
+      }
+    });
+    $("findStrength").onclick=()=>{ if(!busy && snap) scanner.open(scanList()?.evidence); };
+    $("book").addEventListener("change", discardReturn);
+    new MutationObserver(() => {
+      if (returnToList && returnToList.snapshot !== snap) discardReturn();
+    }).observe($("desk"), { attributeFilter: ["inert"] });
+    document.addEventListener("terminal:locate", ({detail}) => {
+      if (busy || !snap || detail.day !== day || !sectors.has(detail.sectorId)) return;
+      if (detail.code && stockRows.some(row => row.code === detail.code)
+          && sectorRows.some(row => row.id === detail.sectorId)) {
+        chooseStock(detail.code);
+        return;
+      }
+      if (!returnToList) {
+        returnToList = {
+          snapshot: snap, sid, code, tab, mode, pin, cursor, span, first, last, from, to, period, interval,
+          stockOrder, stockAsc, filters: [...filters], scope, autoB1, ordinary: structuredClone(ordinary),
+          peer, compare, selection, tabs: structuredClone(tabState), search: $("stockSearch").value,
+          membersY: $("members").scrollTop, sectorsY: $("sectorList").scrollTop,
+        };
+        const filtered = scope || filters.length || $("stockSearch").value || tabState[tab].q;
+        $("backList").textContent = (filtered ? "筛选外 · " : "") + "↩ 返回原列表";
+        $("backList").hidden = false;
+      }
+      locate(detail);
+      if (tabState[tab].q && !sectorRows.some(row => row.id === sid)) {
+        tabState[tab].q = "";
+        orderIndustries();
+        industryTable();
+      }
+      $("sectorList").querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+    });
+    $("backList").onclick = () => {
+      if (busy || !returnToList || returnToList.snapshot !== snap) return;
+      ++intervalSeq;
+      resetGrid();
+      ({sid, code, tab, mode, pin, cursor, span, first, last, from, to, period, interval,
+        stockOrder, stockAsc, filters, scope, autoB1, ordinary, peer, compare, selection} = returnToList);
+      Object.assign(tabState, returnToList.tabs);
+      $("stockSearch").value = returnToList.search;
+      calcSectors();
+      recomputeMembers(code);
+      renderDesk();
+      $("members").scrollTop = returnToList.membersY;
+      $("sectorList").scrollTop = returnToList.sectorsY;
+      $(selection === "stock" ? "members" : "sectorList").focus({preventScroll: true});
+      discardReturn();
+    };
     $("desk").onclick = (ev) => {
       const b = ev.target.closest("button");
       if (!b) return;
@@ -1304,7 +1578,17 @@
       if (d.tab) setTab(d.tab);
       if (d.sectorSort) changeSort("sector", d.sectorSort);
       if (d.stockSort) changeSort("stock", d.stockSort);
-      if (d.sector) chooseSector(d.sector);
+      if (d.sector) {
+        chooseSector(d.sector);
+        const drill = ev.target.closest("[data-drill]")?.dataset.drill;
+        if (drill) {
+          scope = "";
+          filters = [drill];
+          $("stockSearch").value = "";
+          filterMembers();
+          focusList("members");
+        }
+      }
       if (d.stock) chooseStock(d.stock);
       if (b.id === "flowToggle") {
         fundsExpanded = $("companyFlows").hidden;
@@ -1326,18 +1610,14 @@
         focusList("sectorList");
       }
       if (d.clear === "stock") locate({ code });
-      if (d.backday !== undefined) goDay(calendar.latestFull);
+      if (d.backday !== undefined) goDay(calendar.latestQuoted);
       if (d.mode) {
         resetGrid();
         mode = d.mode;
         calcSectors();
-        industryTable();
-        renderActive();
+        recomputeMembers(code);
+        renderDesk();
         $("sectorList").scrollTop = 0;
-      }
-      if (d.span) {
-        resetGrid();
-        setViewport(+d.span, today());
       }
       if (d.indicator) {
         indicator = d.indicator;
@@ -1367,6 +1647,13 @@
       compare = !compare;
       renderActive();
     };
+    $("mainLine").onchange = () => { sync(); paint(); };
+    $("sectorFlows").onclick = () => {
+      showNet = !showNet;
+      sector().netError = false;
+      requestNet();
+      paint();
+    };
     $("peer").onchange = () => {
       peer = $("peer").value;
       paint();
@@ -1384,25 +1671,9 @@
         point(ev);
         goDay(snap.days[cursor]);
       });
-      let lastScroll = 0;
-      canvas.addEventListener(
-        "wheel",
-        (ev) => {
-          if (!snap || ev.ctrlKey) return;
-          ev.preventDefault();
-          if (ev.timeStamp - lastScroll < 90) return;
-          lastScroll = ev.timeStamp;
-          const levels = [20, 45, 120, 250],
-            step = Math.sign(ev.deltaY || ev.deltaX);
-          if (ev.shiftKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY))
-            setViewport(span, last + step * Math.max(1, Math.floor(span / 10)));
-          else {
-            const size = levels[clip(levels.indexOf(span) + step, 0, levels.length - 1)];
-            setViewport(size, cursor + Math.round(((last - cursor) * size) / span));
-          }
-        },
-        { passive: false },
-      );
+      charts.wheel(canvas,
+        () => snap && !busy && ({ first, last, span, total: snap.days.length }),
+        (size, stop, anchor) => { cursor = anchor; setViewport(size, stop); });
     }
     new ResizeObserver(sizeFunds).observe($("members"));
     const resize = new ResizeObserver(paint);
@@ -1468,10 +1739,13 @@
           pin: snap.days[pin] || null,
           cursor: snap.days[cursor],
           viewEnd: snap.days[last],
-          span,
+          mainLine: $("mainLine").value, indicator, span,
         },
       },
     };
+    if(scope===scanScope && scanList() && shortlist.codes.includes(code)) {
+      caseToken.data.terminal.segment=shortlist.evidence;
+    }
     set("caseName", x.name + " · " + code + " · " + day);
     set("caseBook", bookName());
     set(
@@ -1480,6 +1754,7 @@
         sector().gain,
       )}　股价 ${pct(x.ret)}　行业内 ${ranking("ret")}　超额 ${sign(x.excess)} 点`,
     );
+    if(caseToken.data.terminal.segment) $("caseContext").textContent += "　含区间挖掘依据";
     set("caseError", "");
     $("thesis").value = thesis || drafts.get(book + day + code) || "";
     $("caseDialog").showModal();
@@ -1546,31 +1821,23 @@
       if (index == null) return;
       const n = notes[index];
       $("noteDialog").close();
-      if ((n.feed || "v6") !== feed) return changeFeed(n.feed || "v6", n);
-      mode = n.mode;
-      period = 0;
-      filters = [];
-      scope = "";
-      autoB1 = false;
-      tab = "sector";
-      ordinary = null;
-      $("stockSearch").value = "";
-      span = n.span;
-      sid = n.sectorId;
-      code = n.code;
-      await goDay(n.day, n);
-      if (day === n.day) {
-        cursor = clip(snap.days.indexOf(n.cursor), 0, today());
-        setViewport(span, n.last);
-        notify(n.reason);
+      if (!n.code && !n.sectorId) return notify("旧观察未记录标的，已保留原文。");
+      const source=n.feed==="native"?"native":"v6";
+      const target={...n, mode:n.mode==="chips"?"chips":"volume", pin:n.pin||null};
+      if (source!==feed || (n.release && n.release!==calendar.version)) return changeFeed(source,target);
+      if (await goDay(n.day, target, true) && (!n.code || code===n.code)) {
+        const defaults=!n.mode || !n.span ? "旧观察缺少完整图窗参数，已按可用设置回看。 " : "";
+        notify(defaults+n.reason);
       }
     };
   }
   function openNotes() {
     observation = {
+      release: calendar.version,
       day,
       feed,
       viewEnd:snap.days[last],
+      mainLine: $("mainLine").value, indicator,
       sectorId: sid,
       code,
       name: sector().name + " " + (stock()?.name || ""),
@@ -1631,26 +1898,26 @@
         set("criteria", "此名称已保存，请换一个名称。");
         return;
       }
-      if (storeSave("filters", [{ name, filters, order: stockOrder, asc: stockAsc }, ...saved])) {
-        $("presetName").value = "";
-        showPresets();
-      }
+      storeSave("filters", { name, filters, order: stockOrder, asc: stockAsc }, () => {
+        if ($("presetName").value.trim()===name) $("presetName").value = "";
+        if ($("presetDialog").open) showPresets();
+      });
     };
     $("savedFilters").onclick = (ev) => {
       const b = ev.target.closest("button");
       if (!b) return;
       const saved = storeRead("filters");
       if (b.dataset.remove !== undefined) {
-        saved.splice(+b.dataset.remove, 1);
-        storeSave("filters", saved);
-        showPresets();
+        storeSave("remove", {target:saved[b.dataset.remove].id}, () => {
+          if ($("presetDialog").open) showPresets();
+        });
         return;
       }
       const p = saved[b.dataset.apply];
       filters = p.filters.filter((k) => Object.hasOwn(conditions, k));
       autoB1 = false;
-      stockOrder = p.order;
-      stockAsc = p.asc;
+      stockOrder = Object.hasOwn(stockSorts,p.order) ? p.order : "ret";
+      stockAsc = p.asc===true;
       $("stockSearch").value = "";
       $("presetDialog").close();
       filterMembers();
@@ -1674,10 +1941,17 @@
         set("message", "请先写下观察依据。");
         return;
       }
-      if (storeSave("notes", [{ ...observation, ...fields }, ...storeRead("notes")])) {
+      const draft = observation;
+      storeSave("notes", { ...observation, ...fields }, () => {
+        if (draft!==observation || !$("noteDialog").open) return;
+        if (JSON.stringify(noteFields()) !== JSON.stringify(fields)) {
+          set("message","已保存上次提交的观察。当前修改尚未保存。");
+          return;
+        }
         $("noteForm").reset();
+        set("message","");
         switchNotes(true);
-      }
+      });
     };
     $("noteToCase").onclick = () => {
       const { reason, invalid } = noteFields();
@@ -1690,13 +1964,13 @@
     wireResearch();
     wireDesk();
     calendar = await api("calendar");
-    if (!calendar.days.length && feed==="native") {
-      feed="v6";
-      $("feed").value=feed;
-      calendar=await api("calendar");
-      notify("未找到原生历史库，当前仅有 v6 归档。");
+    calendar.latestQuoted ||= calendar.latestFull;
+    if (!calendar.days.length) {
+      $("dateJump").disabled = $("prev").disabled = $("next").disabled = true;
+      $("day").innerHTML = option("", "暂无行情");
+      notify("本机暂无可回放行情，请查看顶栏数据状态。可用 python3 -m market_pipeline import 指定旧行情目录。", 0);
+      return;
     }
-    if (!calendar.days.length) throw Error("尚未找到本机行情归档。");
     const partial = new Set(calendar.partialDays);
     html(
       "day",
@@ -1706,11 +1980,7 @@
         .join(""),
     );
     const requested = params.get("day");
-    if(requested && !params.has("feed") && requested > calendar.latest && feed==="native"){
-      const legacy=await api("calendar",{feed:"v6"});
-      if(legacy.days.includes(requested))return changeFeed("v6");
-    }
-    const selected = requested ? calendar.days.filter((d) => d <= requested).at(-1) : calendar.latestFull || calendar.latest;
+    const selected = requested ? calendar.days.filter((d) => d <= requested).at(-1) : calendar.latestQuoted || calendar.latest;
     if (!selected || (requested && !/^\d{4}-\d{2}-\d{2}$/.test(requested))) {
       $("day").selectedIndex = -1;
       notify("指定日期无可回放的历史。请从右上角选择归档日期。", 0);
@@ -1724,10 +1994,19 @@
       end: params.get("end"),
       pin: params.get("pin"),
       span: params.get("span"),
+      mainLine: params.get("mainLine"), indicator: params.get("indicator"),
       cursor: params.get("cursor"),
       viewEnd: params.get("viewEnd"),
     });
-    if (requested && requested !== selected) notify("该日没有归档，已打开 " + selected);
+    if (snap && requested===selected && (params.has("segBand") || params.get("scan")==="1")
+        && start()===params.get("start") && end()===params.get("end")) {
+      const flags=params.has("segFlags") ? params.get("segFlags").split(",").filter(Boolean) : ["ahead"];
+      await scanner.open({band:params.get("segBand")||"all",flags,sort:params.get("segSort"),
+        cross:params.get("segScope")==="all",pivot:params.get("segPivot")}, params.get("scan")!=="1");
+    }
+    if (requested && requested !== selected) notify("指定日期无可用数据，已打开 " + selected);
+    if (snap?.version && params.get("release") && params.get("release") !== snap.version)
+      notify("原卡行情版本与当前版本不同。原始证据仍保留在交易卡中。", 0);
   }
   boot().catch((error) => {
     console.error(error);

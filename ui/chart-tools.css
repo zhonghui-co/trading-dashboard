@@ -1,0 +1,41 @@
+/* Use the existing chart toolbar height. The thumb width is proportional to
+   the visible portion of the loaded market calendar. */
+.chart-toolbar .toolbar-end { flex: 1; min-width: 176px; }
+#timeline {
+  position: relative; height: 20px; flex: 1; min-width: 100px; margin-inline: 4px;
+  cursor: pointer; touch-action: none; user-select: none;
+}
+#timeline::before {
+  content: ""; position: absolute; inset: 5px 0;
+  background: repeating-linear-gradient(90deg, #344756 0 1px, var(--header) 1px 10%);
+  border-block: 1px solid #364856;
+}
+.tc-window {
+  position: absolute; height: 12px; top: 4px;
+  background: var(--selected); border-block: 1px solid #4784a2; cursor: grab;
+}
+#timeline:active .tc-window { cursor: grabbing; background: #31607a; }
+.tc-window i {
+  position: absolute; top: -4px; height: 18px; width: 8px;
+  cursor: ew-resize; background: linear-gradient(90deg, var(--cyan), var(--cyan)) center / 3px 14px no-repeat;
+}
+.tc-window i:hover { background-color: #7b9bae60; }
+.tc-window [data-edge=left] { left: -3px; }
+.tc-window [data-edge=right] { right: -3px; }
+#mainLine {
+  height: 21px; padding: 0 2px; flex-shrink: 0; margin-left: auto;
+  font-size: 11px; color: #bee9f7;
+}
+#sectorRead, #stockRead { font-size: 11px; word-spacing: -1px; }
+@media (min-width: 1550px) {
+  #sectorRead, #stockRead { font-size: 12px; }
+}
+@media (max-width: 1300px) {
+  .stock-chart .chart-title .seg button { padding-inline: 4px; }
+  .stock-chart .chart-kind { display: none; }
+  #sectorRead, #stockRead { font-size: 10.5px; }
+}
+@media (max-width: 1180px) {
+  .stock-chart .chart-title .seg button { padding-inline: 3px; }
+  .stock-chart .chart-title small { display: none; }
+}

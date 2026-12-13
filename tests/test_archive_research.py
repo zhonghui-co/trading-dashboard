@@ -1,7 +1,7 @@
 """Exercise exact-date sector research using the distributed, content-addressed v6 archive."""
 import unittest
 
-import archive_research
+from app import archive_research
 
 
 class ArchivedResearch(unittest.TestCase):

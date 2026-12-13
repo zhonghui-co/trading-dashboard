@@ -1,7 +1,7 @@
 /* Market-calendar comparison grid, independent of the surrounding desk layout. */
 .tc-panel {
   height: 100%; min-width: 0; display: grid; grid-template-rows: 33px minmax(0,1fr) 25px;
-  background: #0c131a; color: var(--text); user-select: none; outline: none;
+  background: var(--bg); color: var(--text); user-select: none; outline: none;
 }
 .tc-tools, .tc-status, .tc-caption {
   display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap;
@@ -25,17 +25,17 @@
 .tc-matrix {
   min-height: 0; min-width: 0; display: grid;
   grid-template: repeat(var(--tc-count), minmax(0,1fr)) / repeat(var(--tc-count), minmax(0,1fr));
-  overflow: hidden; overscroll-behavior: contain; outline: none; background: #0c131a;
+  overflow: hidden; overscroll-behavior: contain; outline: none; background: var(--bg);
 }
 .tc-tile {
   min-width: 0; min-height: 0; display: grid; grid-template-rows: 23px minmax(0,1fr);
-  background: #0c131a; overflow: hidden; cursor: pointer;
-  border-right: 1px solid #344350; border-bottom: 1px solid #344350;
+  background: var(--bg); overflow: hidden; cursor: pointer;
+  border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid);
 }
-.tc-tile:hover { background: #111c26; }
+.tc-tile:hover { background: var(--header); }
 .tc-tile[aria-selected=true] { outline: 1px solid var(--cyan); outline-offset: -1px; }
-.tc-tile[aria-selected=true] .tc-caption { background: #1c3c4f; color: #daefff; }
-.tc-caption { padding: 0 7px; background: #15212b; color: #dce6ee; }
+.tc-tile[aria-selected=true] .tc-caption { background: var(--selected); color: #daefff; }
+.tc-caption { padding: 0 7px; background: var(--header); color: #dce6ee; }
 .tc-caption b { min-width: 0; text-overflow: ellipsis; overflow: hidden; font-size: 13px; }
 .tc-caption small, .tc-caption span { flex: none; font: 12px var(--num); }
 .tc-caption small { font-size: 11px; }

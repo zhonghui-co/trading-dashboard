@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "pathBase": "资料工作区根目录",
+  "version": 2,
+  "pathBase": "knowledge/（trending-trade/assets/ 为 workbench/assets/ 旧书签）",
   "sessions": [
     {
       "id": "20250531",
@@ -1914,20 +1914,48 @@
       "path": "course-assets/交易复盘与预案工作台产品需求文档.pdf"
     },
     {
-      "title": "旧工作台教材",
-      "path": "trending-trade/assets/course.html"
+      "title": "使用者交易理念",
+      "path": "我交易的势道术法器.md"
     },
     {
-      "title": "旧工作台导读",
-      "path": "trending-trade/assets/course-workflow.html"
+      "title": "趋势交易操作思维",
+      "path": "mimo-handoff/记忆/research_archive/mos_trading_philosophy_2_趋势交易操作思维.md"
     },
     {
-      "title": "使用者交易理念留档",
+      "title": "使用者交易理念旧留档",
       "path": "mimo-handoff/记忆/research_archive/mos_trading_philosophy_1_势道术法器.md"
     },
     {
+      "title": "Mimo 整理 · 课程体系",
+      "path": "mimo-handoff/师父课程/课程体系总纲v2全文版.md"
+    },
+    {
+      "title": "Mimo 整理 · 参数口径对照",
+      "path": "mimo-handoff/师父课程/参数口径对照表.md"
+    },
+    {
+      "title": "Mimo 整理 · 实现差异",
+      "path": "mimo-handoff/师父课程/差异审计.md"
+    },
+    {
+      "title": "旧版结构相关性定义",
+      "path": "mimo-handoff/记忆/tasks/v3-state-correlation-design.md"
+    },
+    {
+      "title": "旧版 N 型结构算法",
+      "path": "mimo-handoff/记忆/tasks/v4-core-algorithm.md"
+    },
+    {
+      "title": "v6 体系手册",
+      "path": "mimo-handoff/daily-signal-main/handbook.md"
+    },
+    {
+      "title": "v6-flow 资金榜口径",
+      "path": "mimo-handoff/记忆/tasks/v6-flow.md"
+    },
+    {
       "title": "B2 图例",
-      "path": "course-assets/B2常规战法K:N型结构顺势而为.jpg"
+      "path": "course-assets/B2常规战法K：N型结构顺势而为.jpg"
     },
     {
       "title": "B2 图例",
@@ -1940,6 +1968,14 @@
     {
       "title": "B2 图例",
       "path": "course-assets/B2跃跃欲试.jpg"
+    },
+    {
+      "title": "旧工作台教材",
+      "path": "trending-trade/assets/course.html"
+    },
+    {
+      "title": "旧工作台导读",
+      "path": "trending-trade/assets/course-workflow.html"
     }
   ]
 }

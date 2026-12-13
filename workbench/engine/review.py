@@ -2,28 +2,30 @@
 import contextlib
 import json
 import sqlite3
-from .store import DB, STATE, meta
+from . import store
+from .store import meta
 from . import stock_names
 
 @contextlib.contextmanager
 def reader():
-    c=sqlite3.connect(DB.resolve().as_uri()+"?mode=ro",uri=True,timeout=20)
+    state=store.STATE
+    c=sqlite3.connect((state/"market.sqlite").resolve().as_uri()+"?mode=ro",uri=True,timeout=20)
     try:
-        c.execute("attach database ? as prices",((STATE/"stocks.sqlite").resolve().as_uri()+"?mode=ro",))
+        c.execute("attach database ? as prices",((state/"stocks.sqlite").resolve().as_uri()+"?mode=ro",))
         yield c
     finally:c.close()
 
 def eligible_stocks(c,day):
     """Dated selection universe shared by reports, archived reviews and search."""
     verified=c.execute("select value from prices.info where key='master_verified'").fetchone()
-    names={} if verified and day>=verified[0] else meta(c,"security_names",{})
+    names=meta(c,"security_names",{})
     result={}
     for code,name,listed,delisted in c.execute("""select s.code,coalesce(i.name,s.name),i.listed,i.delisted
             from stock s left join prices.instrument i using(code)
             where (i.listed is null or i.listed<=?) and (nullif(i.delisted,'') is null or i.delisted>?)""",(day,day)):
-        name=stock_names.effective_name(code,name,day,names)
+        name=stock_names.effective_name(code,name if verified and day==verified[0] else code,day,names)
         if not stock_names.risk_name(name):
-            result[code]=dict(code=code,name=name,listed=listed,delisted=delisted)
+            result[code]=dict(code=code,name=name,listed=listed,delisted=None)
     return result
 
 def transitions(c,col):
@@ -85,7 +87,7 @@ def capture(db,c,day,col,anchors):
     return data
 
 def frozen_turn(day,col,asof,version):
-    path=STATE/"reviews.sqlite"
+    path=store.STATE/"reviews.sqlite"
     with contextlib.ExitStack() as stack:
         c=stack.enter_context(reader())
         db=None

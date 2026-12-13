@@ -1,29 +1,23 @@
-"""Preview or run the existing publisher's daily market update and close verification."""
+"""Compatibility entry point for the independent market writer."""
 import argparse
-import subprocess
-import sys
-
-from .engine import store
+import json
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="更新原行情目录并核验收盘数据。默认预览调用。")
-    parser.add_argument("--apply", action="store_true", help="执行预览中的行情作业")
-    parser.add_argument("--verify-only", action="store_true", help="调用收盘核验及其缺数修复")
+    from market_pipeline import status
+    parser = argparse.ArgumentParser(description="检查独立行情库，默认只读。")
+    parser.add_argument("--apply", action="store_true", help="实际执行启动时的更新和核验")
+    parser.add_argument("--verify-only", action="store_true", help="强制复核已发布交易日的修订")
     options = parser.parse_args(argv)
-
-    root = store.ROOT
-    job = root / "jobs.py"
-    action = "verify" if options.verify_only else "daily"
-    if not job.is_file():
-        parser.exit(2, f"行情发布程序缺失 {job}。TRADING_DATA_ROOT 须指向包含 jobs.py 的 trending-trade 安装目录。\n")
-    command = [sys.executable, str(job), action]
-    print(f"工作目录  {root}\n行情作业  jobs.py {action}", flush=True)
+    if options.apply:
+        from market_pipeline.worker import run
+        run(recheck=options.verify_only)
+    data = status()
+    print(json.dumps(data, ensure_ascii=False, indent=2))
     if not options.apply:
-        print("预览完成。追加 --apply 执行。")
-        return 0
-    return subprocess.run(command, cwd=root).returncode
+        print("只读预览。追加 --apply 运行独立行情管线。")
+    return 0 if not options.apply or data["stage"] == "ready" else 65
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

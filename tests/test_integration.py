@@ -1,6 +1,7 @@
 """Exercise the unified site's actual HTTP handler with an isolated journal."""
 import http.client
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -8,11 +9,14 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import urlencode
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT))
 from dashboard import Handler
+from knowledge.build_sources import build
+from workbench import service
 
 
 class SiteIntegration(unittest.TestCase):
@@ -21,6 +25,8 @@ class SiteIntegration(unittest.TestCase):
         self.addCleanup(temp.cleanup)
 
         class LocalHandler(Handler):
+            ledger_path = Path(temp.name) / "lifecycle.sqlite3"
+            workspace_path = Path(temp.name) / "workspace.sqlite3"
             journal_path = Path(temp.name) / "journal.sqlite3"
 
             def log_message(self, *_):
@@ -54,6 +60,20 @@ class SiteIntegration(unittest.TestCase):
             "hypothesis": text, "flow": "", "action": "观察", "risk": "",
             "harvest": "", "exit": "", "review": "",
         }}
+
+    def test_backup_is_local_write_only_and_never_accepts_paths(self):
+        self.assertEqual(self.request("/desk/backup", payload={})[0], 403)
+        self.assertEqual(self.request("/desk/backup", payload={"path": "outside"}, origin=self.origin)[0], 400)
+        self.assertEqual(self.request("/desk/backup?dir=/tmp", payload={}, origin=self.origin)[0], 400)
+        self.assertEqual(self.request("/desk/backup", payload={}, origin=self.origin)[0], 400)
+        self.assertEqual(self.request("/desk/journal?day=2024-02-29", payload=self.payload(0, "隔离测试"), origin=self.origin)[0], 201)
+        status, response = self.request("/desk/backup", payload={}, origin=self.origin)
+        self.assertEqual(status, 201)
+        data = json.loads(response)
+        self.assertEqual(data["files"], 1)
+        self.assertEqual(set(data), {"files", "id"})
+        self.assertEqual(self.request("/.local/backups/" + data["id"] + "/journal.sqlite3")[0], 404)
+        self.assertEqual(self.request("/desk/restore", payload={}, origin=self.origin)[0], 405)
 
     def test_versions_are_append_only_and_date_specific(self):
         path = "/desk/journal?day=2024-02-29"
@@ -110,7 +130,7 @@ class SiteIntegration(unittest.TestCase):
                 self.assertEqual(self.request(path, payload=self.payload(0, "测试草稿"), origin=self.origin)[0], 400)
 
     def test_trader_entry_points(self):
-        for path in ("/", "/ui/app.js", "/legacy/index.html", "/legacy/coverage.json", "/workbench/"):
+        for path in ("/", "/desk", "/ui/theme.css", "/ui/app.js", "/legacy/index.html", "/legacy/coverage.json", "/workbench/"):
             with self.subTest(path=path):
                 status, body = self.request(path)
                 self.assertEqual(status, 200)
@@ -121,22 +141,50 @@ class SiteIntegration(unittest.TestCase):
         self.assertEqual(status, 200)
         status, sources_body = self.request("/knowledge/sources.json")
         self.assertEqual(status, 200)
-        sessions = {r["id"]: r for r in json.loads(sources_body)["sessions"]}
+        catalog = json.loads(sources_body)
+        self.assertEqual(catalog, build())
+        sessions = {r["id"]: r for r in catalog["sessions"]}
+        self.assertEqual(len(sessions), len(catalog["sessions"]))
         rules = json.loads(rules_body)["rules"]
         self.assertTrue(all(ref in sessions for rule in rules for ref in rule["sources"]))
         session = sessions["20260415"]
         for source in (session["note"], session["transcripts"][0]):
-            expected = PROJECT.parent / source
+            expected = PROJECT / "knowledge" / source
             with self.subTest(source=source):
                 status, body = self.request("/desk/source?" + urlencode({"path": source}))
-                if expected.exists():
-                    self.assertEqual(status, 200)
-                    self.assertEqual(body, expected.read_bytes())
-                else:
-                    self.assertEqual(status, 404)
+                self.assertEqual(status, 200)
+                self.assertEqual(body, expected.read_bytes())
+        for row in catalog["sessions"]:
+            for path in [*row["transcripts"], row["note"]]:
+                if path:
+                    self.assertTrue((PROJECT / "knowledge" / path).is_file(), path)
+        for ref in catalog["references"]:
+            path = ref["path"]
+            status, _ = self.request("/desk/source?" + urlencode({"path": path}))
+            self.assertEqual(status, 302 if path.startswith("trending-trade/assets/") else 200, path)
         outside_catalog = "trading-dashboard/knowledge/README.md"
         status, _ = self.request("/desk/source?" + urlencode({"path": outside_catalog}))
         self.assertEqual(status, 404)
+
+    def test_course_book_attachments_are_bundled_without_market_archive(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(service.store, "ROOT", Path(root)):
+            status, page = self.request("/workbench/assets/course.html")
+            self.assertEqual(status, 200)
+            attachments = set(re.findall(r'href="reading/([^"]+)"', page.decode()))
+            aliases = service.course_readings()
+            self.assertTrue(attachments)
+            self.assertEqual(attachments, set(aliases))
+            for name, path in aliases.items():
+                self.assertTrue(service.READING.fullmatch("/assets/reading/" + name))
+                self.assertTrue((PROJECT / "knowledge" / path).is_file(), path)
+            for ext in (".md", ".pdf", ".txt"):
+                name, path = next((key, value) for key, value in aliases.items() if value.endswith(ext))
+                status, data = self.request("/workbench/assets/reading/" + name)
+                self.assertEqual(status, 200)
+                self.assertEqual(data, (PROJECT / "knowledge" / path).read_bytes())
+            for path in ("/workbench/assets/reading/0000000000000000.txt", "/workbench/assets/readings.json",
+                         "/desk/source?path=../AGENTS.md", "/desk/source?path=readings.json"):
+                self.assertEqual(self.request(path)[0], 404, path)
 
     def test_archive_manifest_links_to_both_data_series(self):
         status, body = self.request("/legacy/archive.js")
@@ -153,7 +201,7 @@ class SiteIntegration(unittest.TestCase):
                 self.assertTrue(data.startswith(('window.onArchiveYear("' + first + '",').encode()))
 
     def test_runtime_and_test_files_are_private(self):
-        for path in ("/journal.py", "/tests/test_integration.py", "/.local/journal.sqlite3", "/dev-crew.yaml"):
+        for path in ("/journal.py", "/app/journal.py", "/.local/market/tushare.key", "/tushare.key", "/.local/market/current.json", "/tests/test_integration.py", "/.local/journal.sqlite3", "/dev-crew.yaml"):
             with self.subTest(path=path):
                 self.assertIn(self.request(path)[0], (403, 404))
 

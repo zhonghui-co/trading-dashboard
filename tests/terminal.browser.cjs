@@ -18,6 +18,7 @@ const server = spawn(
       "from dashboard import Handler, DashboardServer, Path",
       "from sys import argv",
       "Handler.ledger_path=Path(argv[1])/'isolated.db'",
+      "Handler.workspace_path=Path(argv[1])/'workspace.db'",
       "Handler.journal_path=Path(argv[1])/'journal.db'",
       "Handler.log_message=lambda *args: None",
       "server=DashboardServer(('127.0.0.1',0),Handler)",
@@ -77,7 +78,7 @@ const server = spawn(
     await ready();
     const density = await read();
     console.log("首屏", density);
-    assert.ok(density[0] >= 23 && density[1] >= 15);
+    assert.ok(density[0] >= 25 && density[1] >= 18);
     assert.deepEqual(density.slice(2), [1366, 768]);
     assert.equal(await $(".listrow").count(), 125);
     assert.equal(await $(".member").count(), 160);
@@ -90,12 +91,20 @@ const server = spawn(
     await p.setViewportSize({ width: 1440, height: 900 });
     const bigger = await read();
     console.log("大屏", bigger);
-    assert.ok(bigger[0] >= 28 && bigger[1] >= 20);
+    assert.ok(bigger[0] >= 30 && bigger[1] >= 23);
     assert.deepEqual(bigger.slice(2), [1440, 900]);
     await p.setViewportSize({ width: 1366, height: 768 });
     const order = await text("#members");
-    await click("[data-span='120']");
-    await click("[data-span='20']");
+    const zoom = async (dy, length) => {
+      await $("#stockCanvas").evaluate((canvas,dy) => {
+        const box=canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new WheelEvent("wheel",{clientX:box.right-2,clientY:box.top+20,deltaY:dy,cancelable:true}));
+      },dy);
+      await p.waitForFunction(n=>document.querySelector("#range").textContent.includes(n+" 根"),length);
+    };
+    assert.match(await text("#range"), /100 根/);
+    await zoom(60,120);
+    await zoom(-60,100);
     assert.equal(await text("#members"), order);
     await click("[data-stock-sort=changePct]");
     assert.equal(await $("#members").evaluate((el) => el.scrollTop), 0);
@@ -103,19 +112,19 @@ const server = spawn(
     await click("[data-stock-sort=ret]");
     await $("#stockSearch").fill("芯导科技");
     await $("#stockSearch").press("Enter");
-    await click("[data-tab=b1]");
+    await click("button[data-tab=b1]");
     await row(".listrow", "半导体").click();
     assert.equal(await $(".member").count(), 1);
-    await click("[data-tab=sector]");
+    await click("button[data-tab=sector]");
     assert.equal(await $("#stockSearch").inputValue(), "芯导科技");
     await $("#stockSearch").fill("");
-    await click("[data-tab=b1]");
+    await click("button[data-tab=b1]");
     await row(".listrow", "小金属").click();
     assert.equal(await $(".member").count(), 11);
     assert.ok((await $(".member").allInnerTexts()).every((t) => t.includes("B1")));
     await p.keyboard.press("ArrowDown");
     await row(".listrow", "小金属").click();
-    await click("[data-tab=sector]");
+    await click("button[data-tab=sector]");
     await row(".listrow", "半导体").click();
     await click("[data-filter=缩量]");
     assert.equal(await $(".member").count(), 56);
@@ -140,12 +149,12 @@ const server = spawn(
     await $("#gridHost").waitFor({ state: "hidden" });
     await go("2025-06-25");
     await ready();
-    await click("[data-span='45']");
+    await $("#members").focus();
     await p.keyboard.press("ArrowLeft");
     await p.waitForFunction(() => document.querySelector("#regime").textContent.includes("空"));
     assert.match(await text("#marketTape"), /多/);
     await go("2026-12-08");
-    await click("[data-tab=flow]");
+    await click("button[data-tab=flow]");
     const comm = await row(".listrow", "通信设备").innerText();
     assert.match(comm, /32\.77/);
     assert.match(comm, /-171\.42/);
@@ -157,13 +166,14 @@ const server = spawn(
     await p.goto(sample);
     await ready();
     await click("#star");
+    await p.waitForFunction(()=>TradingWorkspace.status().state==="ready");
     assert.match(await text("#star"), /已自选/);
     await $("#scope").selectOption("group:自选");
     assert.equal(await $(".member").count(), 1);
     await $("#book").selectOption("personal");
     assert.doesNotMatch(await text("#star"), /已自选/);
     await $("#book").selectOption("practice");
-    await click('[data-span="120"]');
+    await zoom(60,120);
     await p.keyboard.press("ArrowLeft");
     await p.keyboard.press("p");
     await click("#openNotes");
@@ -189,6 +199,7 @@ const server = spawn(
     assert.equal(await text("#stockCode"), "300175.SZ");
     assert.ok(await $("#makeCase").isDisabled());
     await click("#star");
+    await p.waitForFunction(()=>TradingWorkspace.status().state==="ready");
     await click("#research");
     await $("#researchPool [data-rp=chart]").last().click();
     assert.equal(await $("#scope").inputValue(), "group:自选");
@@ -207,6 +218,40 @@ const server = spawn(
     const nativeSize = await read();
     assert.deepEqual(nativeSize.slice(2), [1366,768]);
     if(process.env.NATIVE_SCREENSHOT) await p.screenshot({path:process.env.NATIVE_SCREENSHOT});
+    await click("#openLocator");
+    await $("#locatorDialog input").fill("CSBM");
+    await p.keyboard.press("Enter");
+    await p.waitForFunction(()=>document.querySelector("#stockCode").textContent==="000158.SZ");
+    await ready();
+    assert.match(await text(".listrow[aria-selected=true]"),/37.40[\s\S]*-2.49[\s\S]*14.8/);
+    await click("button[data-tab=trend]");
+    assert.match(await text("#listFoot"),/18\/122.*15\/122/);
+    assert.equal(await $(".member").count(),18);
+    await click("button[data-tab=b1]");
+    assert.match(await text("#listFoot"),/2\/112.*2\/82/);
+    assert.equal(await $(".member").count(),2);
+    assert.equal(await $(".member:first-of-type > span:first-child").innerText(),"119");
+    await click("button[data-tab=width]");
+    await click('.listrow[aria-selected=true] [data-drill="区间涨"]');
+    assert.equal(await $(".member").count(),38);
+    await click('[data-filter="全部"]');
+    await click("button[data-tab=flow]");
+    assert.equal(await $(".listrow[aria-selected=true] .day-strip i").count(),5);
+    await click("#sectorFlows");
+    await p.waitForFunction(()=>document.querySelector("#sectorRead").textContent.includes("-32.89"));
+    await $("#mainLine").selectOption("ma");
+    for (const key of ["needle","brick","bbi"]) {
+      await click('[data-indicator="'+key+'"]');
+      await p.waitForFunction(k=>document.querySelector('[data-indicator="'+k+'"]').getAttribute("aria-pressed")==="true",key);
+    }
+    await p.waitForFunction(()=>document.querySelector("#stockRead").textContent.includes("19.04"));
+    await click("#splitView");
+    await $("#pivot").selectOption("2026-12-03");
+    await p.waitForFunction(()=>document.querySelector("#splitRows").textContent.includes("常山北明"));
+    assert.match(await text("#splitRows"),/37.40%[\s\S]*-2.49%[\s\S]*41.19%/);
+    await click("#pinPivot");
+    await p.waitForFunction(()=>document.querySelector("#pin").textContent.includes("12-03"));
+    assert.equal(await $("#start").inputValue(),"2026-11-30");
     await click("#quality");
     assert.match(await text("#dateQuality"), /5221.*停牌 3.*未核实 0/);
     assert.match(await text("#dateScope"), /1990-12-19/);
@@ -215,9 +260,9 @@ const server = spawn(
     await p.waitForFunction(()=>location.search.includes("2000-01-04")&&!document.querySelector("#desk").inert);
     await ready();
     assert.match(await text("#quality"),/待核 4/);
-    await click("[data-tab=flow]");
+    await click("button[data-tab=flow]");
     assert.match(await text("#flowRead"),/无资金/);
-    await click("[data-tab=sector]");
+    await click("button[data-tab=sector]");
     await go("1990-12-19");
     await ready();
     assert.equal(await $("#prev").isDisabled(),true);

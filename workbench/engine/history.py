@@ -1,7 +1,4 @@
 """Read-only schema projections shared by charts and CSV exports."""
-from .store import STATE
-
-HDB=STATE/"stocks.sqlite"
 PARAM_VERSION="个人日线-1.0"
 QFQ_COLUMNS=tuple(zip(("o","h","l","c"),("qfq_open","qfq_high","qfq_low","qfq_close")))
 PRICE_PARAMS=("ma5","ma10","ma20","ma60","ema12","ema26","dif","dea","hist","white","yellow")

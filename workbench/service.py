@@ -12,15 +12,21 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from .engine import data_audit, history_access as stock_history, pi_window, relative_returns, review, store
+from .engine import stock_names, data_audit, history_access as stock_history, pi_window, relative_returns, review, store
 from .engine.history import summary as history_summary
 from .engine.security_codes import lookup
 
 HERE = Path(__file__).resolve().parent
 VERSION = re.compile(r"[0-9]{8}-[0-9a-f]{8}")
-PUBLIC = re.compile(r"/assets/(?:app\.js|data\.js|domain\.js|style\.css|course-workflow\.html)|/index\.html")
-READING = re.compile(r"/assets/(?:course\.html|reading/[a-f0-9]{16}\.(?:txt|pdf))")
+PUBLIC = re.compile(r"/assets/(?:app\.js|data\.js|domain\.js|style\.css|course(?:-workflow)?\.html)|/index\.html")
+READING = re.compile(r"/assets/reading/([a-f0-9]{16}\.(?:txt|pdf))")
 RELEASE = re.compile(r"/data/releases/[0-9]{8}-[a-f0-9]{8}/(?:catalog|scanner|ALL|L[123]|s[0-9]+)\.js")
+
+
+@lru_cache(maxsize=1)
+def course_readings():
+    """Historical attachment names point to the same files as the course library."""
+    return json.loads((HERE / "assets/readings.json").read_text(encoding="utf8"))
 
 
 def current():
@@ -94,10 +100,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         self.send_bytes(code, json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8", head)
 
     def do_GET(self):
-        self.serve_workbench()
+        with store.pin_release():
+            self.serve_workbench()
 
     def do_HEAD(self):
-        self.serve_workbench(head=True)
+        with store.pin_release():
+            self.serve_workbench(head=True)
 
     def do_POST(self):
         self.json_response({"error":"行情服务提供只读查询。"}, 405)
@@ -118,13 +126,19 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 file = (HERE / relative[1:]).resolve()
                 if HERE not in file.parents:
                     file = None
-            elif READING.fullmatch(relative) or RELEASE.fullmatch(relative):
+            elif match := READING.fullmatch(relative):
+                root = (HERE.parent / "knowledge").resolve()
+                file = (root / course_readings().get(match[1], "")).resolve()
+                if root not in file.parents:
+                    file = None
+            elif RELEASE.fullmatch(relative):
                 file = archive_file(relative[1:])
             else:
                 file = None
             if not file or not file.is_file():
                 return self.json_response({"error":"文件未收录"}, 404, head)
-            content_type = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+            content_type = ("text/plain" if file.suffix == ".md" else
+                            mimetypes.guess_type(file.name)[0] or "application/octet-stream")
             try:
                 data = file.read_bytes()
             except OSError:
@@ -171,7 +185,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                     if path=="/api/history/status":return self.json_response(history_summary(c),head=head)
                     params=parse_qs(urlsplit(self.path).query)
                     if path=="/api/history/search":
-                        day=params.get("asof",[store.day_cn().strftime("%Y%m%d")])[0]
+                        day=params.get("asof",[(current() or "")[:8]])[0]
                         if not re.fullmatch(r"[0-9]{8}",day):raise ValueError("日期格式错误")
                         with review.reader() as market:
                             rows=review.eligible_stocks(market,day).values()
@@ -181,14 +195,22 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                         return self.json_response(hits[:80],head=head)
                     match=re.fullmatch(r"/api/history/([0-9]{6}\.(?:SH|SZ))(\.csv)?",path)
                     if not match:return self.json_response({"error":"not found"},404,head)
-                    day=params.get("asof",["99991231"])[0]
+                    day=params.get("asof",[(current() or "")[:8]])[0]
                     if not re.fullmatch("[0-9]{8}",day):raise ValueError("日期格式错误")
                     mode=params.get("basis",["qfq"])[0]
                     if match[2] and mode!="qfq":
                         return self.json_response({"error":"个股日线 CSV 使用前复权（qfq）"},400,head)
                     start=params.get("start",[None])[0]
                     if start and (not re.fullmatch("[0-9]{8}",start) or start>day):raise ValueError("日期范围错误")
-                    payload=stock_history.prices(c,match[1],day,mode,None if match[2] else 10000,start=start)
+                    try:
+                        payload=stock_history.prices(c,match[1],day,mode,None if match[2] else 10000,start=start)
+                    except KeyError:
+                        return self.json_response({"error":"截至当日尚无该股记录"},404,head)
+                    if not match[2]:
+                        sec = payload["stock"]
+                        with review.reader() as market:
+                            names = store.meta(market, "security_names", {})
+                        sec["name"] = stock_names.effective_name(sec["code"], sec["code"], day, names)
                     if match[2]:
                         buf=io.StringIO()
                         for row in payload["rows"]:row.update(code=match[1],mode=mode,anchor_day=(payload["anchor"] or {}).get("day"),anchor_factor=(payload["anchor"] or {}).get("factor"))

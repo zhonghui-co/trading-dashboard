@@ -1,0 +1,70 @@
+#findStrength { color: var(--cyan); border-color: #256386; white-space: nowrap; }
+#industryPanel>.pane-heading { gap: 5px; }
+#industryPanel>.pane-heading button { white-space: nowrap; padding-inline: 5px; }
+#industryPanel>.pane-heading h2 { flex: none; }
+#listCount { white-space: nowrap; }
+#strengthDialog {
+  width: min(1370px,97vw); max-width: 97vw; height: min(840px,92dvh); max-height: 94dvh;
+  margin: auto; border-radius: 2px; background: var(--bg);
+}
+#strengthDialog[open] { display: flex; flex-direction: column; }
+#strengthDialog::backdrop { background: #020617b8; }
+#strengthDialog .strength-line {
+  display: flex; padding: 5px 9px; align-items: center; gap: 10px; min-height: 35px;
+  background: var(--header); border-bottom: 1px solid var(--rule); font-size: 12px; flex-wrap: wrap;
+}
+#strengthDialog .strength-line label { display: flex; align-items: center; gap: 4px; }
+#strengthDialog header h2 { font-size: 15px; }
+#strengthDialog :is(.settings, #strengthBands, .gates) { background: var(--stripe); }
+#strengthPeriod, #strengthMarket { font: 600 13px var(--num); }
+#strengthDay, #strengthSource, #strengthStockOrder, #strengthSectorOrder, #strengthApply { margin-left: auto; }
+#strengthSource, #strengthDay { color: var(--dim); }
+#strengthDialog #strengthBands, #strengthDialog .gates { gap: 5px; }
+#strengthDialog button, #strengthDialog select { min-height: 23px; }
+#strengthDialog button[aria-pressed=true] { border-color: var(--cyan); color: #bae6fd; background: var(--selected); }
+.strength-grid { display: grid; flex: 1; min-height: 100px; grid-template-columns: minmax(0,.94fr) minmax(0,1.15fr); }
+.strength-grid section { min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.strength-grid section+section { border-left: 1px solid var(--rule); }
+.strength-table { flex: 1; overflow: auto; min-height: 0; scrollbar-width: thin; }
+.strength-table table { width: 100%; border-collapse: separate; border-spacing: 0; white-space: nowrap; color: var(--text); }
+.strength-table th, .strength-table td { text-align: right; padding: 3px 7px; border: none; border-bottom: 1px solid var(--grid); font: 12px/1.4 var(--num); }
+.strength-table th { background: var(--summary); color: var(--dim); position: sticky; top: 0; font-family: inherit; }
+.strength-table :is(th,td):first-child { text-align: left; font-family: inherit; }
+.strength-table td:first-child { font-weight: 580; font-size: 13px; }
+.strength-table td small { color: var(--muted); font: 11px var(--num); margin-left: 5px; }
+.strength-table tbody tr { cursor: pointer; }
+.strength-table tbody tr:nth-child(even) { background: var(--stripe); }
+.strength-table tbody tr:hover { background: var(--header); }
+.strength-table tbody tr[aria-selected=true] { background: var(--selected); box-shadow: inset 2px 0 var(--cyan); }
+.strength-table .unavailable { color: var(--muted); padding: 15px 10px; }
+.strength-tip { padding: 6px 9px; background: var(--summary); min-height: 30px; border-top: 1px solid var(--grid); font-size: 12px; color: var(--dim); }
+#strengthDialog footer { border-top: 1px solid var(--rule); border-bottom: none; }
+#strengthDialog footer div:first-child { flex: 1; }
+#strengthNotice { color: var(--dim); }
+#strengthNotice[data-error=true] { color: var(--gold); }
+#strengthApply { min-width: 128px; min-height: 29px; color: var(--header); }
+#strengthApply:hover:not(:disabled) { background: #7dd3fc; color: var(--header); }
+#progressDays { margin-block: 6px; overflow: auto; }
+#progressDays table { border-collapse: collapse; width: 100%; font: 11.5px var(--num); white-space: nowrap; }
+#progressDays caption { text-align: left; color: var(--dim); font: 12px/1.8 system-ui; }
+#progressDays :is(td,th) { text-align: right; border: none; border-bottom: 1px solid var(--rule); padding: 4px; }
+#progressDays th { font: 11.5px system-ui; background: var(--summary); color: var(--dim); }
+#progressDays :is(td,th):first-child { text-align: left; }
+#progressDays .missing { color: var(--gold); }
+#peek:has(#progressPanel:not([hidden])) { width: min(530px,96vw); overflow: auto; }
+#progressDays:not([hidden])+#progressList { max-height: 17dvh; }
+#workspaceInfo { font-size: 12px; color: var(--dim); padding: 3px 4px 7px; }
+#workspaceInfo[data-warning=true] { color: var(--gold); }
+@media(max-width: 1130px) {
+  .strength-table :is(th,td) { padding-inline: 4px; }
+  #industryPanel>.pane-heading { gap: 3px; }
+  #industryPanel>.pane-heading button { padding-inline: 3px; }
+}
+@media(max-width: 940px), (max-height: 550px) {
+  #strengthDialog { overflow-y: auto; }
+  #strengthDialog .strength-line { gap: 6px; min-height: auto; }
+  .strength-grid { flex: none; display: block; }
+  .strength-grid section { height: clamp(235px,44vh,420px); }
+  .strength-grid section+section { border: none; border-top: 1px solid var(--rule); }
+  #strengthDialog footer small { display: none; }
+}

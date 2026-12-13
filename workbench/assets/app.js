@@ -4563,7 +4563,7 @@ function settings() {
       'TuShare 盘后更新成功后才会发布新的复盘日。</p>' +
       (TCatalog.seedEnd === "20261103" ? '<p class="help">2026-11-03 归档核对：5,216 只个股收盘价与原库相符。按成分复算，全市场量能与归档一致，活筹少 0.05 亿。413 个可对照行业中，农林牧渔一级量能少 23.51 亿、活筹少 23.77 亿。历史图沿用归档值。</p>' : '') +
       '<div class="actions">' +
-      '<p>行情由 trending-trade 发布，刷新可读取最新快照。</p>' +
+      '<p>行情由本机独立管线发布。请在行情终端查看缺项与核验进度。</p>' +
       (localHTTP() && !frozenRevision && TCatalog.source==="TuShare" ? btn("dayAudit","核对当日覆盖") : "") +
       '</div><div id="syncStatus" class="help"></div></div><div class="mini"><h3>本地账本</h3><p>个人账本和练习账本保存在当前浏览器 localStorage。固定使用同一浏览器和入口。更换浏览器、清理站点数据或由文件入口切换到本机地址前，先导出备份。</p><div class="actions">' +
       btn("backup", "导出完整备份") +
@@ -5443,7 +5443,7 @@ async function init() {
     } catch { /* A static export can display any bundled snapshot. */ }
   }
   if (!window.TRelease) {
-    $("fatal").innerHTML='<section class="panel setup"><h2>尚无已发布的行情快照</h2><p>在原 trending-trade 完成行情发布，或在启动统一工作台前用 TRADING_DATA_ROOT 指定已有行情目录，再刷新此页。</p><a href="../">返回统一工作台</a></section>';
+    $("fatal").innerHTML='<section class="panel setup"><h2>尚无已发布的行情快照</h2><p>在项目目录用 python3 -m market_pipeline import 指定既有行情目录。导入后刷新此页。</p><a href="../">返回统一工作台</a></section>';
     return;
   }
   await Market.ready();

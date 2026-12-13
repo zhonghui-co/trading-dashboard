@@ -1,10 +1,12 @@
+from contextlib import closing
+import sqlite3
 import tempfile
 import unittest
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import lifecycle
+from app import lifecycle, riskbook
 
 
 class LifecycleTests(unittest.TestCase):
@@ -117,3 +119,27 @@ class LifecycleTests(unittest.TestCase):
             result=self.add("sell","2026-12-03",dict(self.buy,qty=qty,price=10,fee=0))
         self.assertEqual(result["position"]["realizedPnl"],-1)
         self.assertEqual(result["position"]["remainingCost"],0)
+
+
+    def test_closed_trade_requires_evidence_on_every_fill_day(self):
+        self.planned()
+        self.add("buy", "2026-12-02", self.buy)
+        self.add("sell", "2026-12-03", dict(self.buy, qty=400, price=10.5))
+        self.add("sell", "2026-12-04", dict(self.buy, qty=600, price=10.6))
+        path = self.path.with_name("prices.sqlite")
+        def risk():
+            return riskbook.build(lifecycle.snapshot("2026-12-04", path=self.path), path, "2026-12-04")
+        with closing(sqlite3.connect(path)) as db:
+            with db:
+                db.execute("CREATE TABLE quote(code,day,c,factor)")
+                db.executemany("INSERT INTO quote VALUES('600000.SH',?,?,1)",
+                               [("20261201",10),("20261202",10.2),("20261204",10.6)])
+            partial = risk()
+            self.assertEqual(partial["pendingBasis"],1)
+            self.assertEqual(partial["verifiedRealizedPnl"],0)
+            self.assertEqual(partial["bySetup"],[])
+            with db:
+                db.execute("INSERT INTO quote VALUES('600000.SH','20261203',10.5,1)")
+            complete = risk()
+            self.assertEqual(complete["pendingBasis"],0)
+            self.assertEqual(complete["verifiedRealizedPnl"],345)
