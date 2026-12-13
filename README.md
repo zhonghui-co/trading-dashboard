@@ -4,11 +4,11 @@
 
 首页「行情终端」沿活跃市值、申万二级行业、个股逐层寻找交易机会。收盘证据可以直接建成一张交易卡，继续制定预案、登记成交、复核持仓、退出和归因。
 
-[打开工作台](http://127.0.0.1:8765/) · [第一版使用手册](docs/product/第一版使用手册.md) · [直接试区间挖掘](http://127.0.0.1:8765/?feed=native&day=2026-12-07&book=practice&mode=volume&sector=801103.SI&code=000158.SZ&start=2026-11-30&end=2026-12-07&scan=1&segBand=counter&segPivot=2026-12-03&segFlags=ahead%2Cboth&release=20261207-beb57849) · [第一版试用与批语](第一版试用与批语.md) · [历次批语](docs/product/README.md) · [课程与知识](knowledge/README.md) · [行情实现记录](dev-crew/changes/independent-market-data/impl-log.md)
+[打开工作台](http://127.0.0.1:8765/) · **[新一轮改进意见](新一轮改进意见.md)** · [第一版使用手册](docs/product/第一版使用手册.md) · [直接试区间挖掘](http://127.0.0.1:8765/?feed=native&day=2026-12-07&book=practice&mode=volume&sector=801103.SI&code=000158.SZ&start=2026-11-30&end=2026-12-07&scan=1&segBand=counter&segPivot=2026-12-03&segFlags=ahead%2Cboth&release=20261207-beb57849) · [第一版试用与批语](第一版试用与批语.md) · [历次批语](docs/product/README.md) · [课程与知识](knowledge/README.md) · [行情实现记录](dev-crew/changes/independent-market-data/impl-log.md)
 
 **本机进度（2026-12-13）**　[12 月 11 日收盘](http://127.0.0.1:8765/?feed=native&day=2026-12-11)已发布。12 月 3 日至 11 日共七个交易日通过核验，点顶栏「查看明细」可看逐日实收。历史样本链接保留原来的版本。[查看覆盖范围和回测缺项](docs/product/行情数据与回测范围.md)。
 
-课程和教材已经随项目保存，建议使用私有仓库。尚未接入行情时也可以单独打开 [课程与规则](http://127.0.0.1:8765/journal#library)。
+**本地版本管理**　截至 2026-12-13，工作台只保存在本机 Git，未配置远程仓库，也未上传到 GitHub。课程和教材随项目保存。尚未接入行情时也可以单独打开 [课程与规则](http://127.0.0.1:8765/journal#library)。
 
 ## 启动
 
@@ -22,7 +22,7 @@ python3 dashboard.py --open
 
 ## 项目目录
 
-| 位置 | 内容 | 随私有仓库保存 |
+| 位置 | 内容 | 纳入本地 Git |
 | --- | --- | --- |
 | 根目录 | 启动器、行情配置入口、第一版试用稿、HTTP 入口 `dashboard.py` 与 DevCrew 配置 | 是 |
 | [app/](app/) · [ui/](ui/) | 行情、研究、交易卡和日记的 Python 业务代码，以及页面、交互和图表 | 是 |
@@ -109,7 +109,7 @@ python3 -B -m market_pipeline status
 
 ## 开发与接手
 
-新会话先读 [AGENTS.md](AGENTS.md) 与 [交接状态](dev-crew/resume.md)。团队使用 lordmos/dev-crew 0.5.1，首次初始化使用源码提交 4e8e2c7f5d7806678dfc99ea54f1e4320a4d02f0。在本目录执行 `./crew status`，当前任务为 [first-daily-release](dev-crew/changes/first-daily-release/impl-log.md)。本机已缓存该提交构建的官方 CLI。新检出第一次使用时脚本自动拉取固定提交并构建，需要 Git、Node 18+、npm 和网络。日常使用交易工具只需要 Python 和浏览器。
+新会话先读 [AGENTS.md](AGENTS.md) 与 [交接状态](dev-crew/resume.md)。团队使用 lordmos/dev-crew 0.5.1，首次初始化使用源码提交 4e8e2c7f5d7806678dfc99ea54f1e4320a4d02f0。在本目录执行 `./crew status`，本轮为 [after-v1-feedback](dev-crew/changes/after-v1-feedback/proposal.md)，从 [v1.0.0 的实测和决定](dev-crew/memory/pjm.md)继续。本机已缓存该提交构建的官方 CLI。新检出第一次使用时脚本自动拉取固定提交并构建，需要 Git、Node 18+、npm 和网络。日常使用交易工具只需要 Python 和浏览器。
 
 ```sh
 python3 -B -m unittest discover -s tests

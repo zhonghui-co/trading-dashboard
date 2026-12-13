@@ -1,6 +1,6 @@
 ---
 agent: 审查员
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 changes_completed: 0
 ---
 
@@ -14,7 +14,7 @@ changes_completed: 0
 
 ## 接手入口
 
-复核风险时区分工程通过、源端数据缺失、用户验收。用户签收状态保存在 resume.md。
+复核风险时区分工程通过、源端数据缺失、用户验收。按变更逐项读取 [resume.md](../resume.md) 的确认状态。发布标签和用户总体评价不能代替逐项验收。
 
 ## 交易台重建
 
