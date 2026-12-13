@@ -1,9 +1,10 @@
-"""Point-in-time terminal views. v6 activity and constituent price returns stay separate."""
+"""Point-in-time views of independently selected native and v6 market archives."""
 from collections import defaultdict
 from functools import lru_cache
 import re
 
 import archive_research as archive
+import terminal_history as native
 from opportunity import SIGNALS, _calendar, _change, _compact, _iso, _price_return, _share
 from workbench.engine import review, stock_names, store
 from workbench.engine.history import QFQ_SELECT
@@ -26,7 +27,18 @@ def _sessions(history):
     return sorted(set(history["volume"]) | set(history["chips"]))
 
 
-def calendar():
+def _native(feed):
+    if feed not in ("native", "v6"):
+        raise ValueError("未知的行情来源。")
+    return feed == "native"
+
+
+def calendar(feed="v6"):
+    if _native(feed):
+        version = current()
+        days = _calendar(version)
+        last = days[-1] if days else None
+        return dict(days=list(days), latest=last, latestFull=last, partialDays=[], feed=feed, version=version)
     days = [_iso(d) for d in _sessions(archive._read("market-history.json"))]
     local = set(_calendar(current()))
     return dict(days=days, latest=days[-1] if days else None,
@@ -34,10 +46,17 @@ def calendar():
                 partialDays=[d for d in days if d not in local])
 
 
-def _window(day, length, minimum=1):
+def _window(day, length, minimum=1, feed="v6"):
     if type(length) is not int or not 1 <= length <= MAX_LENGTH:
         raise ValueError(f"日线长度需为 1 至 {MAX_LENGTH} 的整数。")
     date = _compact(day)
+    if _native(feed):
+        version = current()
+        dates = native.sessions(version)
+        if date not in dates:
+            raise ValueError("该日期不在 trending-trade 已发布的交易日内。")
+        stop = dates.index(date) + 1
+        return None, None, dates[max(0, stop-max(length, minimum)):stop], version
     index, history = _index()
     dates = _sessions(history)
     if date not in dates:
@@ -157,7 +176,7 @@ def _screen(row, name, listed, date):
 
 
 @lru_cache(maxsize=5)
-def _constituents(version, date):
+def _constituents(version, date, include_unclassified=False):
     # Aggregate from the same daily bar and metric records used by opportunity.py.
     groups = _members(version, date)
     with review.reader() as db:
@@ -184,6 +203,16 @@ def _constituents(version, date):
             LEFT JOIN prices.metric m ON m.code=b.code AND m.day=b.day
             WHERE b.day=? AND b.c>0""", (start, previous, date))
         by_code = {r[0]: r for r in rows}
+        if include_unclassified:
+            # Some historic trades have no dated SW industry. Keep the quote
+            # searchable but never fabricate an industry benchmark for it.
+            unmatched = by_code.keys() - {code for group in groups.values() for code in group}
+            if unmatched:
+                names = store.meta(db, "security_names", {})
+                instruments = {c: listed for c, listed in db.execute("SELECT code,listed FROM prices.instrument")}
+                others = {c: (stock_names.effective_name(c, None, date, names), instruments.get(c), None)
+                          for c in sorted(unmatched)}
+                groups = {**groups, native.UNCLASSIFIED: others}
     result = {}
     for sid, members in groups.items():
         stocks = [_screen(by_code[code], name, listed, date)
@@ -226,7 +255,7 @@ def _flows(date, key, sectors, market, summary):
     market_delta = _delta(market["volume"])
     amount = summary["all_mf"]
     for sid, item in sectors.items():
-        if item["flow"] is None:
+        if sid == native.UNCLASSIFIED or item["flow"] is None:
             continue
         delta = _delta(item["volume"])
         rows.append(dict(id=sid, code=sid, name=item["name"], l1=item["l1"], mf=item["flow"],
@@ -240,21 +269,32 @@ def _flows(date, key, sectors, market, summary):
     return rows, dict(summary, all_active=market_delta), LOCAL_FLOW
 
 
-def snapshot(day, length=120):
+def snapshot(day, length=120, feed="v6"):
     # The flow board always needs a prior close, even for a one-candle view.
-    index, history, dates, version = _window(day, length, minimum=2)
+    index, history, dates, version = _window(day, length, minimum=2, feed=feed)
     date = dates[-1]
     market = dict(regimes={}, regime={}, since={}, marks={})
-    members, totals = _constituents(version, date) if version else ({}, None)
+    local = _native(feed)
+    members, totals = _constituents(version, date, local) if version else ({}, None)
+    quality = None
+    if local:
+        labels = {sid: name for sid, name in native.sector_names(version).items() if sid in members}
+        if native.UNCLASSIFIED in members:
+            labels[native.UNCLASSIFIED] = "行业待核"
+        with review.reader() as db:
+            quality = native.coverage(db, date)
+    else:
+        labels = _sectors(index)
     sectors = {}
-    for sid, name in _sectors(index).items():
+    for sid, name in labels.items():
         item = dict(id=sid, name=name, stocks=[], fullQuotes=bool(version), l1=None,
                     up=None, valid=None, members=None, b1=None, b1Valid=None, flow=None,
                     flowCount=None, flow5=None, flow5Count=None, top3InflowShare=None)
         item.update(members.get(sid, {}))
         sectors[sid] = item
-    versions = _activity(index, history, dates, market, sectors)
-    flow_key = index["flowDays"].get(date)
+    versions = (native.activity(version, dates, market, sectors) if local
+                else _activity(index, history, dates, market, sectors))
+    flow_key = None if local else index["flowDays"].get(date)
     versions.update(stocks=version, flow=flow_key)
     flow, summary, flow_source = _flows(date, flow_key, sectors, market, totals)
     if summary is not None:
@@ -276,12 +316,12 @@ def snapshot(day, length=120):
             for item in [market, *sectors.values()]:
                 item[mode] = item[mode][-length:]
                 item[mode+"White"] = item[mode+"White"][-length:]
-    source = "v6 聚合归档" + (" · v6-flow 原榜" if flow_key else "")
+    source = ("trending-trade 原生历史" if local else "v6 聚合归档") + (" · v6-flow 原榜" if flow_key else "")
     source += " · 本机个股 " + version if version else " · 当日无个股归档"
     _check(version)
     return dict(day=day, days=list(map(_iso, dates)), market=market, sectors=list(sectors.values()),
                 flow=flow, flowSummary=summary, flowSource=flow_source, source=source,
-                versions=versions, version=version, partial=not version)
+                versions=versions, version=version, partial=not version, feed=feed, quoteCoverage=quality)
 
 
 @lru_cache(maxsize=160)
@@ -318,14 +358,14 @@ def _chart(version, dates, code):
     return chart
 
 
-def charts(day, codes, length=120):
+def charts(day, codes, length=120, feed="v6"):
     if isinstance(codes, str):
         codes = [codes]
     if not isinstance(codes, (list, tuple)) or not 1 <= len(codes) <= MAX_CODES:
         raise ValueError(f"每次请选择 1 至 {MAX_CODES} 只股票。")
     if any(not isinstance(c, str) or not re.fullmatch(r"[0-9]{6}\.(SH|SZ|BJ)", c.upper()) for c in codes):
         raise ValueError("证券代码无效。")
-    _, _, dates, version = _window(day, length)
+    _, _, dates, version = _window(day, length, feed=feed)
     if not version:
         return {}
     result = {}
@@ -344,9 +384,9 @@ def _prices(version, day):
             "SELECT code,c,factor,ac FROM prices.quote WHERE day=? AND c>0", (_compact(day),))}
 
 
-def interval(day, start, end):
-    index, history, _, version = _window(day, 1)
-    sessions = _sessions(history)
+def interval(day, start, end, feed="v6"):
+    index, history, _, version = _window(day, 1, feed=feed)
+    sessions = native.sessions(version) if _native(feed) else _sessions(history)
     first = _compact(start)
     if first not in sessions or _compact(end) not in sessions or not start <= end <= day:
         raise ValueError("比较区间须为不晚于复盘日的交易日，起日不能晚于止日。")
@@ -356,7 +396,12 @@ def interval(day, start, end):
         return result
     groups = _members(version, _compact(day))
     before, after = _prices(version, start), _prices(version, end)
-    for sid in _sectors(index):
+    if _native(feed):
+        # Keep a return for a quoted security without an industry on the review day.
+        for code in _prices(version, day).keys() - {c for group in groups.values() for c in group}:
+            result["stocks"][code] = _price_return(*after[code], before.get(code)) if code in after else None
+    sector_ids = groups if _native(feed) else _sectors(index)
+    for sid in sector_ids:
         members = groups.get(sid, {})
         values = []
         for code, (_, listed, _) in members.items():

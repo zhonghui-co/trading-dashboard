@@ -86,7 +86,7 @@
       row.dataset.index = index;
       row.setAttribute("role", "option");
       row.setAttribute("aria-selected", "false");
-      for (const value of [item.code, item.name, item.stock ? item.sector.name : "申万二级"]) {
+      for (const value of [item.code, item.name, item.stock ? item.sector.name : item.code === "UNCLASSIFIED" ? "缺行业归属" : "申万二级"]) {
         const cell = document.createElement("span");
         cell.textContent = value;
         row.append(cell);

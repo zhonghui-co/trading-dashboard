@@ -60,7 +60,7 @@ function syncURL() {
   if (state.view === "cases" && state.caseId) url.searchParams.set("case",state.caseId);
   else url.searchParams.delete("case");
   url.hash = state.view;
-  $("back-terminal").href="/?"+new URLSearchParams({day:state.day,book:state.book,code:currentCard()?.code || state.code || ""});
+  $("back-terminal").href="/?"+new URLSearchParams({day:state.day,book:state.book,feed:params.get("feed")||"native",code:currentCard()?.code || state.code || ""});
   history.replaceState(null,"",url);
 }
 function showView(view) {
@@ -278,7 +278,7 @@ function renderCases() {
   const evidence=card.evidence || {}, sec=evidence.stock || {},sector=evidence.sector || {},market=evidence.market || {};
   const steps='<div class="case-title"><h2>'+e(card.name)+'</h2>'+chips([stages[card.status]])+'</div><p class="case-meta">'+e(card.code)+' · '+e(card.createdDay)+' 建卡 · '+e(card.lastDay)+' 最近事件</p>';
   const reading=evidence.terminal;
-  const replay=reading?new URLSearchParams({day:evidence.day,book:state.book,code:card.code,sector:reading.sectorId,
+  const replay=reading?new URLSearchParams({day:evidence.day,feed:reading.feed||"v6",book:state.book,code:card.code,sector:reading.sectorId,
     start:reading.start,end:reading.end,mode:reading.mode,pin:reading.pin||"",cursor:reading.cursor||"",
     viewEnd:reading.viewEnd||evidence.day,span:reading.span||45}):null;
   const tape=reading?rec("终端区间",reading.start+" 至 "+reading.end+" · "+(reading.mode==="chips"?"活筹":"量能"))+

@@ -10,7 +10,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode
 from uuid import uuid4
 
-from dashboard import Handler
+from dashboard import Handler, running_terminal
 from workbench.engine import store
 from workbench.service import current
 
@@ -88,6 +88,10 @@ class TradeRoutes(unittest.TestCase):
         self.call("/trade/rotation", query={"day":"2026-06-02","mode":"bad"}, expected=400)
         self.call("/trade/cases", query={"day":"2026-06-02","book":"unknown"}, expected=400)
         self.call("/trade/other", expected=404)
+
+    def test_launcher_recognizes_own_history_endpoint(self):
+        self.assertTrue(running_terminal(self.port))
+        self.call("/terminal/api/calendar", query={"feed":"invalid"}, expected=400)
 
     def test_terminal_routes_and_evidence_are_as_of(self):
         if not current() or not store.DB.is_file() or not (store.STATE / "stocks.sqlite").is_file():

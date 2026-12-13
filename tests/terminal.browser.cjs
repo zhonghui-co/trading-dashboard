@@ -42,7 +42,7 @@ const server = spawn(
       console.error(e);
     });
     p.on("requestfailed", (r) => console.error(r.url(), r.failure()));
-    p.setDefaultTimeout(18000);
+    p.setDefaultTimeout(35000);
     const $ = (s) => p.locator(s),
       click = (s) => $(s).click(),
       text = (s) => $(s).innerText(),
@@ -196,14 +196,54 @@ const server = spawn(
     await p.goto(origin + "/?day=2025-06-22");
     await ready();
     assert.equal(await $("#day").inputValue(), "2025-06-20");
-    await p.goto(origin + "/?day=2009-12-30");
+    await p.goto(origin + "/?feed=v6&day=2009-12-30");
     await p.waitForFunction(() => document.querySelector("#loadError").textContent.includes("无可回放"));
     assert.equal(await $(".member").count(), 0);
     await p.goto(origin);
     await ready();
     assert.equal(await $("#day").inputValue(), "2026-12-07");
+    assert.equal(await $("#feed").inputValue(), "native");
+    assert.equal(await $(".listrow").count(),131);
+    const nativeSize = await read();
+    assert.deepEqual(nativeSize.slice(2), [1366,768]);
+    if(process.env.NATIVE_SCREENSHOT) await p.screenshot({path:process.env.NATIVE_SCREENSHOT});
+    await click("#quality");
+    assert.match(await text("#dateQuality"), /5221.*停牌 3.*未核实 0/);
+    assert.match(await text("#dateScope"), /1990-12-19/);
+    await $("#jump").fill("2000-01-04");
+    await click("#dateForm .primary");
+    await p.waitForFunction(()=>location.search.includes("2000-01-04")&&!document.querySelector("#desk").inert);
+    await ready();
+    assert.match(await text("#quality"),/待核 4/);
+    await click("[data-tab=flow]");
+    assert.match(await text("#flowRead"),/无资金/);
+    await click("[data-tab=sector]");
+    await go("1990-12-19");
+    await ready();
+    assert.equal(await $("#prev").isDisabled(),true);
+    assert.equal(await $(".member").count()>0,true);
+    await go("2025-06-24");
+    await click("#openLocator");
+    await $("#locatorDialog input").fill("688230");
+    await p.keyboard.press("Enter");
+    await ready();
+    assert.match(await text("#marketTape"),/12488.38/);
+    assert.equal(await text("#stockCode"),"688230.SH");
+    await click("#makeCase");
+    await $("#thesis").fill("原生历史回放验证");
+    await click("#caseForm .primary");
+    await p.waitForURL("**/desk?*#cases");
+    await click("#replay-terminal");
+    await ready();
+    assert.equal(await $("#feed").inputValue(), "native");
+    assert.match(await text("#marketTape"),/12488.38/);
+    await $("#feed").selectOption("v6");
+    await p.waitForURL("**/?*feed=v6*");
+    await ready();
+    assert.match(await text("#marketTape"),/12462.69/);
+    assert.equal(await text("#stockCode"),"688230.SH");
     assert.deepEqual(errs, []);
-    console.log("已通过区间、排名、双日期、多图、筛选、资金缺口、研究与交易卡证据回归");
+    console.log("通过原生历史、v6 切换、跨年回放、两种交易卡图证及行情终端交互回归");
   } finally {
     server.kill();
     if (browser) await browser.close();

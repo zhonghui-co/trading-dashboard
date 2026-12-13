@@ -75,7 +75,7 @@ class MarketArchive(unittest.TestCase):
 
 class ConstituentHistory(unittest.TestCase):
     def setUp(self):
-        db = sqlite3.connect(":memory:")
+        db = self.db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
         db.executescript("""
             ATTACH DATABASE ':memory:' AS prices;
@@ -140,6 +140,55 @@ class ConstituentHistory(unittest.TestCase):
             work = patch.object(obj, key, fn)
             work.start()
             self.addCleanup(work.stop)
+
+    def test_native_history_without_v6_or_today_membership(self):
+        from terminal_api import freeze
+        h = terminal.native
+        db = self.db
+        db.executescript("""
+            ALTER TABLE series ADD COLUMN a;
+            ALTER TABLE series ADD COLUMN b;
+            CREATE TABLE candles(id, day, ao, ah, al, bo, bh, bl);
+            CREATE TABLE quote_coverage(day, expected, quoted, suspended, missing, status);
+            INSERT INTO quote_coverage VALUES('20250624',5,3,1,1,'limited');
+            DELETE FROM series;
+            INSERT INTO series VALUES ('ALL','20001229',100,NULL),('ALL','20250620',110,50),
+              ('ALL','20250623',111,55),('ALL','20250624',112,54),('ALL','20250625',80,38);
+            INSERT INTO series SELECT '801081.SI',day,a/2,b/2 FROM series WHERE day>'20001229';
+            INSERT INTO candles SELECT id,day,a-1,a+1,a-2,b-1,b+1,b-2 FROM series;
+            DELETE FROM member WHERE code='600002.SH';
+        """)
+        days=("2000-12-29","2025-06-20","2025-06-23",DAY,"2025-06-25")
+        for cache in (h._regimes, h._seeds, h._year, h.sessions, h.sector_names):
+            cache.cache_clear()
+            self.addCleanup(cache.cache_clear)
+        with patch.object(h,"_calendar",return_value=days), patch.object(terminal,"_calendar",return_value=days), \
+                patch.object(terminal, "_index",side_effect=AssertionError("v6 must not be read")):
+            self.assertEqual(terminal.calendar("native")["days"],list(days))
+            case=terminal.snapshot(DAY,4,feed="native")
+            self.assertEqual(case["market"]["volume"][-1],[111,113,110,112])
+            self.assertEqual(case["market"]["regime"]["volume"],"多")
+            self.assertIsNone(case["market"]["chips"][0])
+            self.assertAlmostEqual(case["market"]["volumeWhite"][1],100+40/121)
+            later=terminal.snapshot("2025-06-25",2,feed="native")
+            self.assertEqual(later["market"]["regimes"]["volume"],["多","空"])
+            self.assertEqual(case["market"]["volumeWhite"][-1],later["market"]["volumeWhite"][0])
+            self.assertEqual(case["quoteCoverage"]["missing"],1)
+            self.assertEqual(sector(case,h.UNCLASSIFIED)["stocks"][0]["code"],"600002.SH")
+            self.assertEqual(len(case["sectors"]),2)
+            prices=terminal.interval(DAY,"2025-06-20",DAY,feed="native")
+            self.assertEqual(prices["stocks"]["600002.SH"],-10)
+            self.assertNotIn(h.UNCLASSIFIED,prices["sectors"])
+            chart=terminal.charts(DAY,["600001.SH"],4,feed="native")
+            self.assertIsNone(chart["600001.SH"]["bars"][0])
+            frozen=freeze(DAY,"600001.SH",dict(mode="volume",start="2025-06-20",end=DAY,
+                          sectorId=SEMI,feed="native"),VERSION)
+            self.assertEqual(frozen["feed"],"native")
+            self.assertAlmostEqual(frozen["marketActivity"],1.8182)
+            with self.assertRaises(ValueError):
+                terminal.snapshot("2025-06-26",feed="native")
+            with self.assertRaises(ValueError):
+                terminal.calendar("unsupported")
 
     def test_dated_membership_breadth_screen_and_five_session_coverage(self):
         case = terminal.snapshot(DAY)

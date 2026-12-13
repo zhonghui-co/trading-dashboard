@@ -3,22 +3,23 @@ from math import isfinite
 
 import lifecycle
 import terminal_data
+from terminal_history import UNCLASSIFIED
 
 
 def get(path, args):
     def arg(name, default=""):
         return args.get(name, [default])[0]
 
-    day = arg("day")
+    day, feed = arg("day"), arg("feed", "v6")
     if path == "/terminal/api/calendar":
-        return terminal_data.calendar()
+        return terminal_data.calendar(feed)
     if path == "/terminal/api/interval":
-        return terminal_data.interval(day, arg("start"), arg("end"))
+        return terminal_data.interval(day, arg("start"), arg("end"), feed=feed)
     length = int(arg("length", "120"))
     if path == "/terminal/api/snapshot":
-        return terminal_data.snapshot(day, length=length)
+        return terminal_data.snapshot(day, length=length, feed=feed)
     if path == "/terminal/api/charts":
-        charts = terminal_data.charts(day, arg("codes").split(","), length=length)
+        charts = terminal_data.charts(day, arg("codes").split(","), length=length, feed=feed)
         if arg("version") and arg("version") != terminal_data.current():
             raise ValueError("证券归档已更新，请重新载入复盘日。")
         return charts
@@ -32,7 +33,8 @@ def freeze(day, code, request, expected_version=None):
     start, end, mode = (request[k] for k in ("start","end","mode"))
     if mode not in {"volume","chips"} or not start <= end <= day:
         raise ValueError("统计口径或截止日期无效。")
-    snap = terminal_data.snapshot(day, length=250)
+    feed = request.get("feed", "v6")
+    snap = terminal_data.snapshot(day, length=250, feed=feed)
     sector = next((s for s in snap["sectors"] if s["id"] == request["sectorId"]), None)
     if not sector or not any(s["code"] == code for s in sector["stocks"]):
         raise ValueError("所选个股不在该行业当日可核对的名单中。")
@@ -45,7 +47,7 @@ def freeze(day, code, request, expected_version=None):
     right = snap["days"].index(view_end)
     if not snap["days"][max(0, right - span + 1)] <= cursor <= view_end:
         raise ValueError("请将光标移回当前图窗。")
-    window = terminal_data.interval(day, start, end)
+    window = terminal_data.interval(day, start, end, feed=feed)
     if snap["version"] != window["version"] or expected_version and snap["version"] != expected_version:
         raise lifecycle.Conflict("行情版本已更新，请重新核对读盘证据。")
     a, b = (snap["days"].index(d) for d in (start, end))
@@ -61,8 +63,10 @@ def freeze(day, code, request, expected_version=None):
     change_pct = window["stocks"].get(code)
     benchmark = window["sectors"].get(sector["id"])
     universe = [window["stocks"].get(s["code"]) for s in sector["stocks"]]
-    rank = 1 + sum(number(x) and x > change_pct for x in universe) if number(change_pct) else None
-    return dict(start=start, end=end, mode=mode, sector=sector["name"], sectorId=sector["id"],
+    if sector["id"] == UNCLASSIFIED:
+        universe = []
+    rank = 1 + sum(number(x) and x > change_pct for x in universe) if universe and number(change_pct) else None
+    return dict(start=start, end=end, mode=mode, feed=feed, sector=sector["name"], sectorId=sector["id"],
                 marketActivity=change(snap["market"][mode]), sectorActivity=change(sector[mode]),
                 performance=change_pct, benchmark=benchmark,
                 excess=round(change_pct-benchmark,4) if number(change_pct) and number(benchmark) else None,

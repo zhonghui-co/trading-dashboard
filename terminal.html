@@ -17,6 +17,7 @@
         <h1>知行<span>趋势交易终端</span></h1>
       </div>
       <div id="marketTape" class="market-tape" aria-label="市场收盘概览"></div>
+      <button id="quality" hidden title="查看报价、停牌和资金覆盖"></button>
       <nav class="routes">
         <button id="research">研究池</button><a data-view="cases" href="/desk#cases">交易卡</a
         ><a data-view="review" href="/desk#review">复盘归因</a
@@ -27,6 +28,9 @@
       </nav>
       <button id="openLocator" class="locate-button" title="按代码或简称定位证券">定位 <kbd>⌘K</kbd></button>
       <div class="date-tools">
+        <select id="feed" aria-label="行情来源" title="切换全 A 与行业数据源。个股共用本机历史库。">
+          <option value="native">原生历史</option><option value="v6">v6 归档</option>
+        </select>
         <button id="dateJump" class="archive-indicator" title="输入日期或跳转到最新归档">复盘日 ▾</button>
         <label for="day" class="sr">复盘截止日</label>
         <button id="prev" class="arrow" aria-label="上一个交易日" title="上一个交易日">‹</button>
@@ -181,7 +185,7 @@
             <p id="sourceInfo"></p>
             <p>
               市场与行业 K
-              以亿元计。个股按复盘日前复权，价格单位为元，成交量单位为手。市场与行业的白线取自归档，个股白线、黄线对应各自的知行指标。红涨绿跌。
+              以亿元计。个股按复盘日前复权，价格单位为元，成交量单位为手。原生市场与行业白线沿用 trending-trade 连续两次 EMA10，v6 白线取自其归档，个股白线、黄线对应各自的知行指标。红涨绿跌。
             </p>
             <p>
               统计按所选起止日收盘计算。行业强弱用活跃市值，个股超额用该股涨幅减同行业有效成分等权股价涨幅（百分点）。取复盘日在籍成分，两端须有可比复权价。名次为可核对候选中高于该股的家数加一。双行业对照以统计起日为
@@ -233,6 +237,8 @@
         <small>本机归档</small><button data-close>×</button>
       </header>
       <form id="dateForm">
+        <p id="dateScope"></p>
+        <p id="dateQuality"></p>
         <div class="actions">
           <input type="date" id="jump" required aria-label="输入复盘日" /><button class="primary">前往</button>
         </div>

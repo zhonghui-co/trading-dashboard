@@ -1,5 +1,6 @@
 """Loopback entry point for the decision journal, course evidence and historical tools."""
 import argparse
+import http.client
 import json
 import mimetypes
 import sqlite3
@@ -143,6 +144,22 @@ class Handler(WorkbenchHandler):
             return self.json_response({"error": "未能写入本机复盘库，请保留表单内容后重试。"}, 503)
 
 
+def running_terminal(port):
+    """Reopen our local terminal on a second launcher click without changing the browser origin."""
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+    try:
+        conn.request("GET", "/terminal/api/calendar?feed=native")
+        response = conn.getresponse()
+        if response.status != 200:
+            return False
+        payload = json.loads(response.read(256000))
+        return isinstance(payload, dict) and payload.get("feed") == "native" and isinstance(payload.get("days"), list)
+    except (OSError, http.client.HTTPException, ValueError):
+        return False
+    finally:
+        conn.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8765)
@@ -151,6 +168,9 @@ if __name__ == "__main__":
     try:
         http = DashboardServer(("127.0.0.1", options.port), Handler)
     except OSError as exc:
+        if options.open and running_terminal(options.port):
+            webbrowser.open(f"http://127.0.0.1:{options.port}/")
+            parser.exit(0)
         parser.exit(1, f"启动失败（{exc}）。可用 --port 8766 另开站点。\n")
     with http:
         print(f"趋势交易工作台  http://127.0.0.1:{http.server_port}/", flush=True)

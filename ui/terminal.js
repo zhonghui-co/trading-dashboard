@@ -9,6 +9,24 @@
   const charts = window.TradeCharts,
     pool = window.ResearchPool;
   const params = new URLSearchParams(location.search);
+  // A shared link from the v6-only desk included its exact start/end pair.
+  // Keep that market basis on old links. New links always specify their feed.
+  const legacyWindow = !params.has("feed") && params.has("start") && params.has("end") && params.get("day") >= "2010-01-04";
+  let feed = params.get("feed") === "v6" || legacyWindow ? "v6" : "native";
+  const feedName = (id) => id === "native" ? "trending-trade" : "v6";
+  function changeFeed(to, target) {
+    const q = new URLSearchParams(location.search);
+    q.set("feed", to);
+    if (target) {
+      for (const key of ["day", "code", "start", "end", "pin", "mode", "span", "sectorId", "cursor", "viewEnd"]) {
+        const name = key === "sectorId" ? "sector" : key;
+        if (target[key]) q.set(name, target[key]);
+        else q.delete(name);
+      }
+      q.delete("period");
+    }
+    location.assign("/?" + q);
+  }
   const finite = Number.isFinite;
   const fmt = (value, digits = 2) => (finite(value) ? value.toFixed(digits) : "—");
   const sign = (v, digits = 2) => (v > 0 ? "+" : "") + fmt(v, digits);
@@ -153,7 +171,7 @@
         .map((c) => {
           const state = c.status === "holding" ? "持仓 " + c.qty + " 股" : c.status === "planned" ? "有预案" : "观察中";
           const price = c.pending ? " · 价格待核对" : c.stop ? " · 原止损 " + fmt(c.stop) : "";
-          const url = new URLSearchParams({ book, day, case: c.id });
+          const url = new URLSearchParams({ book, day, feed, case: c.id });
           return `<a href="/desk?${e(url)}#cases">${e(c.day)}　${e(state + price)}　查看卡片 →</a>`;
         })
         .join(""),
@@ -166,9 +184,10 @@
     $("jump").value = day;
     $("dateDialog").showModal();
     set("jumpMessage", "");
-    set("fullDate", "个股齐全 · " + (calendar.latestFull || "无"));
+    set("dateScope", feedName(feed)+" · "+calendar.days[0]+" 至 "+calendar.latest+" · "+calendar.days.length+" 个交易日");
+    set("fullDate", "个股最新 · " + (calendar.latestFull || "无"));
     $("fullDate").disabled = !calendar.latestFull;
-    set("lastDate", "行业最新 · " + calendar.latest);
+    set("lastDate", calendar.latest===calendar.latestFull ? "回到首日 · "+calendar.days[0] : "行业最新 · "+calendar.latest);
   }
   function jumpDate(d) {
     if (!calendar.days.includes(d)) {
@@ -188,7 +207,7 @@
   }
   async function api(route, query = {}, body) {
     const url = new URL(route.startsWith("/") ? route : "/terminal/api/" + route, location.href);
-    url.search = new URLSearchParams(query);
+    url.search = new URLSearchParams(route.startsWith("/") ? query : { feed, ...query });
     const response = await fetch(
       url,
       body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {},
@@ -224,12 +243,12 @@
     }
   }
   function sync() {
-    const q = new URLSearchParams({ day, book, mode, sector: sid, start: start(), end: end() });
+    const q = new URLSearchParams({ feed, day, book, mode, sector: sid, start: start(), end: end() });
     if (code) q.set("code", code);
     if (period) q.set("period", period);
     if (pin !== null) q.set("pin", snap.days[pin]);
     history.replaceState(null, "", "/?" + q);
-    all("a[data-view]").forEach((a) => (a.href = "/desk?" + new URLSearchParams({ day, book }) + "#" + a.dataset.view));
+    all("a[data-view]").forEach((a) => (a.href = "/desk?" + new URLSearchParams({ day, book, feed }) + "#" + a.dataset.view));
   }
   const context = () => ({ day, book, snapshot: snap, sectorId: sid, code, start: start(), end: end(), interval });
   window.terminalSearch = { current: (d) => (!busy && day === d ? snap : null) };
@@ -316,7 +335,20 @@
     html("start", choices);
     html("end", choices);
     $("day").title = "个股最近归档 " + (calendar.latestFull || "无") + " · 行业 " + calendar.latest;
-    set("sourceInfo", day + " · " + snap.source + "。" + snap.flowSource + "。" + (interval.basis || ""));
+    const qc = snap.quoteCoverage;
+    const funds = snap.flowSummary;
+    const qText = qc ? ("在籍 " + qc.expected + " · 有报价 " + qc.quoted + " · 停牌 " + qc.suspended +
+        " · 未核实 " + qc.missing + " · 有资金记录 " + (funds?.flowCount ?? 0) + " 只。") :
+      snap.partial ? "本日没有已发布个股档。":"个股取自 trending-trade，行业范围沿用 v6。";
+    set("dateQuality", day + "　" + qText);
+    $("quality").hidden = !qc;
+    if (qc) {
+      const limited = qc.status !== "verified" || funds?.flowCount < qc.quoted;
+      $("quality").classList.toggle("warn", limited);
+      $("quality").title = qText;
+      set("quality", qc.status !== "verified" ? "待核 "+qc.missing+" 只" : "报价 "+qc.quoted);
+    }
+    set("sourceInfo", day + " · " + snap.source + "。" + qText + snap.flowSource + "。" + (interval.basis || ""));
     calcSectors();
     if (code) previousStock = code;
     const wanted = target.code || code || previousStock;
@@ -330,6 +362,8 @@
     sid =
       byCode.get(wanted)?.sectorId ||
       [target.sectorId, sid].find((x) => sectors.has(x)) ||
+      sectorRows.find((s) => s.stocks.length && s[mode][today()])?.id ||
+      sectorRows.find((s) => s.stocks.length)?.id ||
       sectorRows[0]?.id ||
       snap.sectors[0].id;
     if (!scope && tab === "b1" && !filters.length) {
@@ -536,7 +570,9 @@
     }
     $("sectorList").dataset.tab = tab;
     html("sectorList", source + (sectorRows.length ? "" : empty("未找到行业，按 Esc 清空搜索。")));
-    set("listCount", sectorRows.length + " / " + snap.sectors.length + " 行业");
+    const unassigned = sectors.has("UNCLASSIFIED");
+    const count = sectorRows.filter(s => s.id !== "UNCLASSIFIED").length;
+    set("listCount", count + " / " + (snap.sectors.length - Number(unassigned)) + " 行业" + (unassigned ? " + 待核" : ""));
     $("sectorGrid").disabled = !sectorRows.length;
     sectorFoot();
   }
@@ -617,7 +653,7 @@
       peers = coverage ? ratio(coverage.valid, coverage.members) : "—";
     html(
       "breadth",
-      scope
+      s.id==="UNCLASSIFIED" ? "当日申万二级归属待核 · 不计算行业排名与超额" : scope
         ? `跨行业 · 超额按每只股票所属行业计算`
         : `涨 ${ratio(s.up, s.valid)}　B1 ${ratio(s.b1, s.b1Valid)}　等权股价 ${color(s.price)}（${peers}）`,
     );
@@ -763,7 +799,7 @@
   }
   function ranking(field) {
     const x = stock();
-    if (!x || !finite(x[field])) return "—";
+    if (!x || !finite(x[field]) || sid==="UNCLASSIFIED") return "—";
     const valid = sector().stocks.filter((v) => finite(v[field]));
     return ratio(1 + valid.filter((v) => v[field] > x[field]).length, valid.length);
   }
@@ -1190,7 +1226,21 @@
       jumpDate($("jump").value);
     };
     $("fullDate").onclick = () => jumpDate(calendar.latestFull);
-    $("lastDate").onclick = () => jumpDate(calendar.latest);
+    $("lastDate").onclick = () => jumpDate(calendar.latest===calendar.latestFull ? calendar.days[0] : calendar.latest);
+    $("quality").onclick = jumpDialog;
+    $("feed").value = feed;
+    $("feed").onchange = async () => {
+      const dest = $("feed").value;
+      try {
+        const target = await api("calendar", {feed:dest});
+        if (!target.days.length || (day && day < target.days[0])) {
+          $("feed").value = feed;
+          notify(target.days.length ? feedName(dest)+" 从 "+target.days[0]+" 才有归档，当前日期保持不变。" : "该来源没有可用归档。");
+          return;
+        }
+        changeFeed(dest);
+      } catch(err) { $("feed").value=feed; notify(err.message); }
+    };
     $("day").onchange = () => goDay($("day").value);
     $("prev").onclick = () => goDay(calendar.days[calendar.days.indexOf($("day").value) - 1]);
     $("next").onclick = () => goDay(calendar.days[calendar.days.indexOf($("day").value) + 1]);
@@ -1410,6 +1460,7 @@
         sourceVersion: snap.version,
         code,
         terminal: {
+          feed,
           sectorId: sid,
           mode,
           start: start(),
@@ -1451,7 +1502,7 @@
     set("caseError", "正在以本机归档核对证据…");
     try {
       await api("/trade/cases", {}, token);
-      location.assign("/desk?" + new URLSearchParams({ day: token.day, book: token.book, case: token.caseId }) + "#cases");
+      location.assign("/desk?" + new URLSearchParams({ day: token.day, book: token.book, feed, case: token.caseId }) + "#cases");
     } catch (error) {
       button.disabled = false;
       set("caseError", error.message);
@@ -1486,7 +1537,7 @@
  <button data-restore="${i}">回到图上</button><small>${e(n.day)}　${e(n.outcome)}</small><h3>${e(n.name)}</h3><p>${e(
    n.reason,
  )}</p><p>${e(n.invalid)}</p>
- <small>${e(n.start)} → ${e(n.end)} · ${n.mode === "chips" ? "活筹" : "量能"}</small></div>`,
+ <small>${feedName(n.feed)} · ${e(n.start)} → ${e(n.end)} · ${n.mode === "chips" ? "活筹" : "量能"}</small></div>`,
         )
         .join("") || empty("截至当日暂无观察记录"),
     );
@@ -1495,6 +1546,7 @@
       if (index == null) return;
       const n = notes[index];
       $("noteDialog").close();
+      if ((n.feed || "v6") !== feed) return changeFeed(n.feed || "v6", n);
       mode = n.mode;
       period = 0;
       filters = [];
@@ -1517,6 +1569,8 @@
   function openNotes() {
     observation = {
       day,
+      feed,
+      viewEnd:snap.days[last],
       sectorId: sid,
       code,
       name: sector().name + " " + (stock()?.name || ""),
@@ -1636,6 +1690,12 @@
     wireResearch();
     wireDesk();
     calendar = await api("calendar");
+    if (!calendar.days.length && feed==="native") {
+      feed="v6";
+      $("feed").value=feed;
+      calendar=await api("calendar");
+      notify("未找到原生历史库，当前仅有 v6 归档。");
+    }
     if (!calendar.days.length) throw Error("尚未找到本机行情归档。");
     const partial = new Set(calendar.partialDays);
     html(
@@ -1646,6 +1706,10 @@
         .join(""),
     );
     const requested = params.get("day");
+    if(requested && !params.has("feed") && requested > calendar.latest && feed==="native"){
+      const legacy=await api("calendar",{feed:"v6"});
+      if(legacy.days.includes(requested))return changeFeed("v6");
+    }
     const selected = requested ? calendar.days.filter((d) => d <= requested).at(-1) : calendar.latestFull || calendar.latest;
     if (!selected || (requested && !/^\d{4}-\d{2}-\d{2}$/.test(requested))) {
       $("day").selectedIndex = -1;
