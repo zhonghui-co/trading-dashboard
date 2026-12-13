@@ -1,10 +1,10 @@
 # 知行 · 趋势交易工作台
 
-**[v1.1.0](dev-crew/changes/release-110/发布说明.md) · 2026-12-14**　从全市场信号逐只翻图，比较全 A、申万行业和个股，再把证据、预案、成交与复盘记在同一张交易卡里。行情和个人记录保存在本机。
+**[v1.1.0](dev-crew/archive/release-110/发布说明.md) · 2026-12-14**　从全市场信号逐只翻图，比较全 A、申万行业和个股，再把证据、预案、成交与复盘记在同一张交易卡里。行情和个人记录保存在本机。
 
 [打开工作台](http://127.0.0.1:8765/) · **[用户手册](docs/product/用户手册.md)** · [数据与迁移](#数据与迁移) · [第 08 批试用批语](docs/product/02-首版后改进/08-总览与疑似买点.md) · [历次反馈](docs/product/README.md)
 
-**新会话接手**　[交接状态](dev-crew/resume.md) · [项目长期记忆](dev-crew/memory/pjm.md) · [交易规范](dev-crew/specs/trading.md) · [课程与知识](knowledge/README.md) · [开发与验证](#开发与接手)
+**新会话接手**　[交接状态](dev-crew/resume.md) · [项目长期记忆](dev-crew/memory/pjm.md) · [交易规范](dev-crew/specs/trading.md) · [课程与知识](knowledge/README.md) · [开发与验证](#开发与接手) · [工程档案](dev-crew/archive/README.md)
 
 ## 启动
 
@@ -22,7 +22,7 @@ python3 dashboard.py --open
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
-| 快速翻个股 K 线 | [总览](docs/product/用户手册.md#从个股名单逐只翻图)左边切换「今日信号」「待确认」「合并去重」，↑ ↓ 翻股。右边日 K 下默认显示成交量、KDJ、MACD，可加选单针和红砖。[看实屏](dev-crew/changes/release-110/总览三副图.png) |
+| 快速翻个股 K 线 | [总览](docs/product/用户手册.md#从个股名单逐只翻图)左边切换「今日信号」「待确认」「合并去重」，↑ ↓ 翻股。右边日 K 下默认显示成交量、KDJ、MACD，可加选单针和红砖。[看实屏](dev-crew/archive/release-110/总览三副图.png) |
 | 核对入选理由 | 在[待确认名单](docs/product/用户手册.md#名单怎么算)里，逐次比较前 1～5 个交易日的信号日收盘价与复盘日收盘价，两端用可比复权价。点信号日期只定位图表，在日历里「设为复盘日」才重算名单。 |
 | 先选板块或比较走势 | 总览点「板块统计」看行业强弱。点「看行情」进入[全 A、行业、个股三图](#行情终端)，返回总览保留原位置。 |
 | 从一段行情找到交易机会 | [区间挖掘](docs/product/用户手册.md#从全-a-找到值得翻图的股票)用固定历史样本走一遍筛选、翻图、建卡和[复盘](#把观察走到复盘)。 |
@@ -83,7 +83,7 @@ python3 dashboard.py --open
 | [app/](app/) · [ui/](ui/) | 行情、研究、交易卡和日记的 Python 业务代码，以及页面、交互和图表 | 是 |
 | [market_pipeline/](market_pipeline/) | 归档导入、增量获取、计算、核验、发布与回退 | 是 |
 | [workbench/](workbench/) · [legacy/](legacy/) | 专业图表、教材和旧账本入口，以及 v6 和 v6-flow 聚合归档 | 是 |
-| [docs/product/](docs/product/README.md) | 使用手册、行情范围、历轮答复、分批讨论与试用批语 | 是 |
+| [docs/product/](docs/product/README.md) | [用户手册](docs/product/用户手册.md)、行情范围、分批讨论与[首版档案](docs/product/archive/README.md) | 是 |
 | [knowledge/](knowledge/) | 课程、规则、理念和历史材料 | 是 |
 | [dev-crew/](dev-crew/) · [tests/](tests/) | 团队交接、决策、截图、复测记录与自动化测试 | 是 |
 | `.local/market/` | 凭证、行情库、候选库、发布版本和检查状态 | 否 |
@@ -121,7 +121,7 @@ python3 -B -m market_pipeline status
 
 ## 开发与接手
 
-本地 Git 标签 `v1.1.0` 指向 `c873a36`，上一版 `v1.0.0` 指向 `e1878ed`。本次发布未推送。新会话先读 [AGENTS.md](AGENTS.md) 与 [交接状态](dev-crew/resume.md)。团队使用 lordmos/dev-crew 0.5.1，首次初始化使用源码提交 4e8e2c7f5d7806678dfc99ea54f1e4320a4d02f0。在本目录执行 `./crew status`，当前版本见 [v1.1.0 发布记录](dev-crew/changes/release-110/发布说明.md)，跨版本决定见[项目长期记忆](dev-crew/memory/pjm.md)。本机已缓存该提交构建的官方 CLI。新检出第一次使用时脚本自动拉取固定提交并构建，需要 Git、Node 18+、npm 和网络。日常使用交易工具只需要 Python 和浏览器。
+本地 Git 标签 `v1.1.0` 指向 `c873a36`，上一版 `v1.0.0` 指向 `e1878ed`。本次发布未推送。新会话先读 [AGENTS.md](AGENTS.md) 与 [交接状态](dev-crew/resume.md)。团队使用 lordmos/dev-crew 0.5.1，首次初始化使用源码提交 4e8e2c7f5d7806678dfc99ea54f1e4320a4d02f0。在本目录执行 `./crew status`，当前版本见 [v1.1.0 发布记录](dev-crew/archive/release-110/发布说明.md)，跨版本决定见[项目长期记忆](dev-crew/memory/pjm.md)。本机已缓存该提交构建的官方 CLI。新检出第一次使用时脚本自动拉取固定提交并构建，需要 Git、Node 18+、npm 和网络。日常使用交易工具只需要 Python 和浏览器。
 
 ```sh
 python3 -B -m unittest discover -s tests

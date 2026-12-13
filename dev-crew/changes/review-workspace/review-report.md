@@ -9,10 +9,10 @@ verdict: approve
 
 ## 审查发现
 
-- [x] **翻股时高亮行被挡住，已修复。** 1366 × 768 默认今日列表按 18 次 ↓ 到 002343.SZ，明细区增高，原高亮行底部超出可见区域 46 像素。[选择个股](../overview-candidates/preview.js#L188)已改在明细更新后滚动到选中行。修复后，今日、待确认和合并三份名单分别从首行至末行再返回，1,492 次键盘翻行均在表头与明细之间完整可见。
-- [x] **每次信号独立判断。** [比较口径](../overview-candidates/preview_data.py#L72)和[入选判断](../overview-candidates/preview_data.py#L124)对每次历史信号取当日至复盘日的可比复权收盘，严格大于零才命中。今日信号不计入回看期，缺值、持平和下跌保留在入围股的明细。固定快照核对 12 月 4、7、8、9、10、11 日交易日历。
-- [x] **同日同定式。** [定式集合](../overview-candidates/preview.js#L36)只从符合该组资格的日期取标签。[名单](../overview-candidates/preview.js#L141)按股票去重，[明细](../overview-candidates/preview.js#L172)保留全部日期。筛选某一定式时，表格日期和涨幅指向最近一次符合该项且至今为正的历史信号。
-- [x] **图表与导航。** [联动图](../overview-candidates/linked-charts.js#L101)按同一日历读取全 A、行业与个股，点击明细仅移动光标、窗口并标记日期。[工作台链接](../overview-candidates/preview.js#L160)始终使用复盘日与发布版本，清空结果后不会带上前只股票代码。[独立生成器](../overview-candidates/build_preview.py)内嵌脚本、样式和转义后的数据，保留正式总览。
+- [x] **翻股时高亮行被挡住，已修复。** 1366 × 768 默认今日列表按 18 次 ↓ 到 002343.SZ，明细区增高，原高亮行底部超出可见区域 46 像素。[选择个股](../../archive/overview-candidates/preview.js#L188)已改在明细更新后滚动到选中行。修复后，今日、待确认和合并三份名单分别从首行至末行再返回，1,492 次键盘翻行均在表头与明细之间完整可见。
+- [x] **每次信号独立判断。** [比较口径](../../archive/overview-candidates/preview_data.py#L72)和[入选判断](../../archive/overview-candidates/preview_data.py#L124)对每次历史信号取当日至复盘日的可比复权收盘，严格大于零才命中。今日信号不计入回看期，缺值、持平和下跌保留在入围股的明细。固定快照核对 12 月 4、7、8、9、10、11 日交易日历。
+- [x] **同日同定式。** [定式集合](../../archive/overview-candidates/preview.js#L36)只从符合该组资格的日期取标签。[名单](../../archive/overview-candidates/preview.js#L141)按股票去重，[明细](../../archive/overview-candidates/preview.js#L172)保留全部日期。筛选某一定式时，表格日期和涨幅指向最近一次符合该项且至今为正的历史信号。
+- [x] **图表与导航。** [联动图](../../archive/overview-candidates/linked-charts.js#L101)按同一日历读取全 A、行业与个股，点击明细仅移动光标、窗口并标记日期。[工作台链接](../../archive/overview-candidates/preview.js#L160)始终使用复盘日与发布版本，清空结果后不会带上前只股票代码。[独立生成器](../../archive/overview-candidates/build_preview.py)内嵌脚本、样式和转义后的数据，保留正式总览。
 - [x] **B3 暂停。** 核对图表和定式选择、现用规则卡、[新预案检查](../../../app/lifecycle.py#L95)及[旧观察导入](../../../workbench/assets/domain.js#L179)。旧链接参数和旧证据不产生新的 B3 候选，原有课程、旧记录和[暂停前规则卡](暂停前规则卡.json)仍可查。
 
 ## 独立复算和建议

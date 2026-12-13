@@ -1,7 +1,7 @@
 ---
 agent: 架构师
 last_updated: 2026-12-14
-changes_completed: 0
+changes_completed: 2
 ---
 
 ## v1.1.0 · 2026-12-14
@@ -31,3 +31,7 @@ changes_completed: 0
 ## 2026-12-12 行情终端
 
 正式入口 `ui/terminal.html`。第一版默认使用原生历史的交易日历，v6 归档有自己的可用日期，证券按本机发布版本读取。行业活跃市值、等权行业股价、净流入三个口径分开。卡片用服务端重算并保存图窗与版本。
+
+## 经验库
+
+**2026-12-14**　[两栏原型](../archive/overview-stock-chart/design.md) · [正式版](../archive/release-110/design.md)　原型与正式版共用画布，正式名单由只读接口提供。样稿之间存在相对路径依赖，归档后要验证相邻目录和仓库根路径。

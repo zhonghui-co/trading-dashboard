@@ -1,17 +1,17 @@
 # 第 08 批 · 第二稿存档
 
-**现用版本**　[左侧个股、右侧 K 线](../overview-stock-chart/README.md)。以下仅说明第二稿，重建不会覆盖新版。
+**独立样本**　[第三稿](../overview-stock-chart/README.md) · [正式发布版](../release-110/发布说明.md)。以下仅说明第二稿，重建不会覆盖新版。
 
-2026-12-14　[讨论和续批](../../../docs/product/02-首版后改进/08-总览与疑似买点.md) · [实现记录](../review-workspace/impl-log.md)
+2026-12-14　[讨论和续批](../../../docs/product/02-首版后改进/08-总览与疑似买点.md) · [实现记录](../../changes/review-workspace/impl-log.md)
 
-打开 `.local/review/archive/2026-12-11-第二稿.html`。同屏的名单、明细和三图全部离线可用。只有前往原工作台的链接需要本机 8765 服务。正式首页维持原样。
+打开 `.local/review/archive/2026-12-11-第二稿.html`。同屏的名单、明细和三图全部离线可用。只有前往原工作台的链接需要本机 8765 服务。当时的三图布局仅供回查。
 
 ## 在仓库根目录重建和检查
 
 ```sh
-python3 -B dev-crew/changes/overview-candidates/build_preview.py
-python3 -B -m unittest discover -s dev-crew/changes/overview-candidates -p test_preview_data.py
-node dev-crew/changes/overview-candidates/preview.browser.cjs
+python3 -B dev-crew/archive/overview-candidates/build_preview.py
+python3 -B -m unittest discover -s dev-crew/archive/overview-candidates -p test_preview_data.py
+node dev-crew/archive/overview-candidates/preview.browser.cjs
 ```
 
 重建需要本机归档 `20261211-3edaf725`。浏览器复测需要 Playwright，可设置 CHROME_PATH。页面不访问账号服务。HTML 内嵌行情，仅留本机。

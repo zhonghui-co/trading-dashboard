@@ -14,7 +14,7 @@ iterate_round: 1
 - [x] **2　逐次比价。** 独立取申万二级的 6 个逐日快照，直接从归档 `prices.quote` 取各日收盘和复权因子，使用有理数比较价格乘积，绕过试用稿的收益和名单计算函数。复盘日可观察 5,030 家，前 5 个交易日命中 451 家，今日 125 家，待确认 275 家，重合 51 家。合并 349 家逐只核对代码、所属名单、理由、日期、涨跌，全部一致。
 - [x] **3　多空与板块。** 断网浏览，量能 12-07 起空头，活筹 12-04 起空头，导航七项均在，质量和日期可见。一级 31 个、二级 131 个行业，分别切三份名单，独立比对四项定式及合计。按定式和任一命中逐项核对右表代码集合，共 30 次，全部相符。电子一级今日 10 家、待确认 23 家、合并 32 家。
 - [x] **4　查图与空表。** 视涯科技切到二级后联动光学光电子，行情跳转保留个股、日期、模式、层级和行业。汇洲智能点击 12-07 日期，图窗光标移到 12-07，复盘日仍是 12-11。飞亚达按 ↓ 切中国长城。双击单股放大、返回三图、展开和 Esc 恢复通过。美的集团筛到零项后不残留旧股名、旧行情链接代码。
-- [x] **5　独立试用。** [第 08 批讨论稿](../../../docs/product/02-首版后改进/08-总览与疑似买点.md)与[重建及测试说明](../overview-candidates/README.md)以及[长期记忆](../../memory/pjm.md)记录新口径。现有正式总览继续使用原入口。离线打开、看图、筛选期间未请求外部服务。中国长城样本 1440 × 900 可见完整行业和股票行 30 / 26，1366 × 768 为 24 / 20，1280 × 720 与 1024 × 720 均为 22 / 17，页面无整体溢出。多次信号明细会占用右表可见行数。
+- [x] **5　独立试用。** [第 08 批讨论稿](../../../docs/product/02-首版后改进/08-总览与疑似买点.md)与[重建及测试说明](../../archive/overview-candidates/README.md)以及[长期记忆](../../memory/pjm.md)记录新口径。现有正式总览继续使用原入口。离线打开、看图、筛选期间未请求外部服务。中国长城样本 1440 × 900 可见完整行业和股票行 30 / 26，1366 × 768 为 24 / 20，1280 × 720 与 1024 × 720 均为 22 / 17，页面无整体溢出。多次信号明细会占用右表可见行数。
 
 ## 逐日核对
 
@@ -43,8 +43,8 @@ iterate_round: 1
 | `python3 -B -m unittest discover -s tests` | 116 项通过 |
 | `python3 -B -m unittest discover -s workbench/tests` | 5 项通过 |
 | `node --test workbench/tests/*.cjs tests/*.test.cjs` | 62 项通过，无跳过 |
-| `python3 -B -m unittest discover -s dev-crew/changes/overview-candidates -v` | 6 项通过 |
-| `node dev-crew/changes/overview-candidates/preview.browser.cjs` | 独立页面与交互通过 |
+| `python3 -B -m unittest discover -s dev-crew/archive/overview-candidates -v` | 6 项通过 |
+| `node dev-crew/archive/overview-candidates/preview.browser.cjs` | 独立页面与交互通过 |
 | `node tests/terminal.browser.cjs` | 行情及旧链接兼容通过 |
 
 结论限于上述版本和测试路径。未使用个人账本，未对其他复盘日逐一重算，未统计代码覆盖率。

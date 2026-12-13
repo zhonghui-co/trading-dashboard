@@ -1,12 +1,12 @@
 ---
 agent: 开发
 last_updated: 2026-12-14
-changes_completed: 0
+changes_completed: 2
 ---
 
 ## v1.1.0 · 2026-12-14
 
-[总览名单](../../ui/overview-stocks.js)与[个股日 K](../../ui/stock-chart.js)通过[终端](../../ui/terminal.js)接入正式页面。共用[图表绘制](../../ui/charts.js)，主图和多副图按同一日期读数。切股与换日防止较早的响应覆盖当前画面。遇到复盘日末根为空，重试前检查共享缓存。见[复查记录](../changes/release-110/review-report.md)。
+[总览名单](../../ui/overview-stocks.js)与[个股日 K](../../ui/stock-chart.js)通过[终端](../../ui/terminal.js)接入正式页面。共用[图表绘制](../../ui/charts.js)，主图和多副图按同一日期读数。切股与换日防止较早的响应覆盖当前画面。遇到复盘日末根为空，重试前检查共享缓存。见[复查记录](../archive/release-110/review-report.md)。
 
 [候选计算](../../app/overview_candidates.py)按信号日分别计算至复盘日的涨跌。按定式过滤待确认时只匹配上涨的对应日期，展示明细保留所有信号。定位某次信号不改榜单，变更复盘日才重算。B3 的识别、标记、开关与新建预案保持暂停。
 
@@ -58,3 +58,7 @@ changes_completed: 0
 - `market_pipeline.benchmark_archive` 保存申万宏源研究与沪深 300 原件和批次摘要。启用后沿用相同申万来源，每次更新重取日报与各指数历史，缺任一项保留旧版。申万请求不含 TuShare 凭证。
 - 有报价且存在无时段停牌记录的证券日单独打标。不要为补齐历史而抹掉真实报价、填零或一概认定全天停牌。
 - 回测读取使用 `market_pipeline.research.connect("20261211-3edaf725")`。研究视图另有 2,651 条重取的早期换手率，保留原始数据的来源标记和发布清单摘要。
+
+## 经验库
+
+**2026-12-14**　[两栏原型](../archive/overview-stock-chart/impl-log.md) · [正式版](../archive/release-110/impl-log.md)　图表复用 ui/stock-chart.js。发布后移走样稿时，逐一检查加载路径、离线打包命令和实际运行的测试入口。

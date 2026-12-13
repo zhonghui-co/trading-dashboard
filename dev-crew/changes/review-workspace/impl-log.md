@@ -3,10 +3,10 @@
 2026-12-14　正式总览保留。按[用户批语](../../../docs/product/02-首版后改进/08-总览与疑似买点.md)更新独立文件。
 
 - [x] 1　remove_b3 在 `ui/charts.js`、`ui/terminal.js`、`app/terminal_api.py`、`app/lifecycle.py`、`workbench/assets/domain.js` 和 `knowledge/rules.json` 等暂停 B3 入口、标记、规则和新增预案。保留历史记录和[原规则卡](暂停前规则卡.json)。
-- [x] 2　candidate_data 在 `dev-crew/changes/overview-candidates/preview_data.py` 和 `dev-crew/changes/overview-candidates/test_preview_data.py` 接入固定版本和逐次信号日复权比较。451 只历史命中，275 只仍上涨，今日 125 只，重合 51 只。
-- [x] 3　主开发在 `dev-crew/changes/overview-candidates/preview.js`、`dev-crew/changes/overview-candidates/preview.html.in`、`dev-crew/changes/overview-candidates/preview.css` 和 `dev-crew/changes/overview-candidates/build_preview.py` 接入导航、全 A 多空、申万一级和二级、分组计数、右栏筛选和同股多次信号明细。
-- [x] 4　candidate_charts 与主开发在 `dev-crew/changes/overview-candidates/linked-charts.js`、`dev-crew/changes/overview-candidates/linked-charts.css` 接入行情画布。点历史信号日定位三图，保留复盘日与名单。
-- [x] 5　主开发补 `dev-crew/changes/overview-candidates/preview.browser.cjs`、`dev-crew/changes/overview-candidates/README.md`、产品文档和长期记忆。固定版 6 个数据测试及离线浏览器通过。1366 × 768 中国长城样本完整行业 24 行、股票 20 行，明细行多时右表相应变短。正式应用 183 项常规和 12 组隔离浏览器通过。
+- [x] 2　candidate_data 在 `dev-crew/archive/overview-candidates/preview_data.py` 和 `dev-crew/archive/overview-candidates/test_preview_data.py` 接入固定版本和逐次信号日复权比较。451 只历史命中，275 只仍上涨，今日 125 只，重合 51 只。
+- [x] 3　主开发在 `dev-crew/archive/overview-candidates/preview.js`、`dev-crew/archive/overview-candidates/preview.html.in`、`dev-crew/archive/overview-candidates/preview.css` 和 `dev-crew/archive/overview-candidates/build_preview.py` 接入导航、全 A 多空、申万一级和二级、分组计数、右栏筛选和同股多次信号明细。
+- [x] 4　candidate_charts 与主开发在 `dev-crew/archive/overview-candidates/linked-charts.js`、`dev-crew/archive/overview-candidates/linked-charts.css` 接入行情画布。点历史信号日定位三图，保留复盘日与名单。
+- [x] 5　主开发补 `dev-crew/archive/overview-candidates/preview.browser.cjs`、`dev-crew/archive/overview-candidates/README.md`、产品文档和长期记忆。固定版 6 个数据测试及离线浏览器通过。1366 × 768 中国长城样本完整行业 24 行、股票 20 行，明细行多时右表相应变短。正式应用 183 项常规和 12 组隔离浏览器通过。
 
 正式首页没有接入这套候选逻辑。未写用户账本。服务端的旧客户端兼容改动需要重新加载 Python 进程。独立试用稿直接重新打开即可。
 

@@ -8,7 +8,7 @@
 - [x] release_data 完成 [`market_pipeline/coverage.py`](../../../market_pipeline/coverage.py)、[`market_pipeline/service.py`](../../../market_pipeline/service.py) 等更新路径，主开发接入[行情进度](../../../ui/navigation.js)。见[行情核验](行情核验.md)。
 - [x] live_lifecycle 完成 [`ui/desk.js`](../../../ui/desk.js) 交易日推进、计划与已实现风险提示、分段证据和回放，见[交易走读](交易走读.md)。
 - [x] 主开发在 [`app/backup.py`](../../../app/backup.py) 及 [`dashboard.py`](../../../dashboard.py) 增加本地 SQLite 在线快照、完整性校验、只向空记录目录恢复。网页仅可同源发起备份。研究库、交易库和决策簿独立备份，行情和凭证不随行。
-- [x] 整合隔离账本、历史回放、浏览器和独立目录测试，更新[使用说明](../../../docs/product/第一版使用手册.md)与[接续记忆](../../resume.md)。当前进度为工程自测，等待用户实际试用。
+- [x] 整合隔离账本、历史回放、浏览器和独立目录测试，更新[使用说明](../../../docs/product/archive/01-首版设计与试用/第一版使用手册.md)与[接续记忆](../../resume.md)。当前进度为工程自测，等待用户实际试用。
 
 ## 审查后的修正
 
